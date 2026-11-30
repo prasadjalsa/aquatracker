@@ -5046,7 +5046,7 @@ var GLOSSARY = {
   uia:          {term:'UIA (Un-ionized Ammonia)',   def:'The toxic fraction of total ammonia. At higher pH and temperature, more ammonia exists in this dangerous form.',                                                                                        why:'Even if total ammonia (TAN) looks low, UIA can be lethal at high pH. The app calculates it automatically from your readings.',                        range:'Below 0.02 ppm safe, above 0.05 ppm toxic'}
 };
 function tt(key) {
-  return '<button type="button" class="btn" onclick="show_tt(\'' + key + '\')" style="padding:0 5px;font-size:11px;border-radius:10px;min-width:18px;height:18px;line-height:1;vertical-align:middle;margin-left:2px;font-weight:700">?</button>';
+  return '<button type="button" class="btn" onclick="show_tt(\\'' + key + '\\')" style="padding:0 5px;font-size:11px;border-radius:10px;min-width:18px;height:18px;line-height:1;vertical-align:middle;margin-left:2px;font-weight:700">?</button>';
 }
 function show_tt(key) {
   var g = GLOSSARY[key]; if (!g) return;
@@ -5115,7 +5115,7 @@ function tank_overview_card_html(tk, d) {
     bottom_line = '<span style="font-size:11px;font-weight:700;color:' + hs.color + '">Health: ' + hs.score + '/100</span>';
   }
   var border_color = is_qt ? '#9b59b6' : (hs ? hs.color : '#ccd5de');
-  return '<div onclick="sat(\'' + tk.id + '\');render_tab()" style="cursor:pointer;border:2px solid ' + border_color + ';border-radius:10px;padding:10px;background:#fff">' +
+  return '<div onclick="sat(\\'' + tk.id + '\\');render_tab()" style="cursor:pointer;border:2px solid ' + border_color + ';border-radius:10px;padding:10px;background:#fff">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">' +
     '<span style="font-size:14px;font-weight:700">' + type_icon + ' ' + esc(tk.name) + '</span>' +
     overdue_badge + '</div>' +
@@ -5280,7 +5280,7 @@ async function r_dash() {
   h += '<div class="card" style="margin-bottom:12px"><div class="ctitle" style="margin-bottom:8px">Quick Actions</div>' +
        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
        '<button class="btn bg bs" onclick="open_feed_modal(at())" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F41F; Log Feeding</button>' +
-       '<button class="btn bg bs" onclick="switch_tab(\'wlog\')" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4CA; Log Parameters</button>' +
+       '<button class="btn bg bs" onclick="switch_tab(\\'wlog\\')" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4CA; Log Parameters</button>' +
        '<button class="btn bg bs" onclick="open_log_wc_modal()" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4A7; Water Change</button>' +
        '<button class="btn bg bs" onclick="open_log_note_modal()" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4DD; Log Note</button>' +
        '</div></div>';
@@ -6159,7 +6159,7 @@ async function share_tank_snap() {
       '<div style="font-size:13px;color:var(--muted);margin-bottom:8px">Your shareable link (expires in 30 days):</div>' +
       '<div style="display:flex;gap:6px;align-items:center">' +
       '<input id="snap_url" type="text" value="' + full_url + '" readonly style="flex:1;padding:8px;border:1px solid #dde3ea;border-radius:6px;font-size:13px;background:#f8fafc">' +
-      '<button class="btn bp bs" onclick="navigator.clipboard.writeText(document.getElementById(\'snap_url\').value);this.textContent=\'Copied!\'" style="white-space:nowrap">Copy</button></div>' +
+      '<button class="btn bp bs" onclick="navigator.clipboard.writeText(document.getElementById(\\'snap_url\\').value);this.textContent=\\'Copied!\\'" style="white-space:nowrap">Copy</button></div>' +
       '<div class="mact"><button class="btn bg" onclick="cm()">Close</button></div>');
   } catch(e) {
     om('<div class="mtitle">&#x1F517; Share Tank</div><div style="color:var(--danger)">Failed to create snapshot.</div><div class="mact"><button class="btn bg" onclick="cm()">Close</button></div>');
@@ -9795,7 +9795,7 @@ function sos_step(step, key) {
       {key:'death',        icon:'&#x274C;',  label:'Fish died unexpectedly'},
       {key:'not_eating',   icon:'&#x1F37D;', label:'Fish not eating'}
     ];
-    var bh = '<p style="font-size:14px;font-weight:600;margin:0 0 14px">What\'s happening?</p><div style="display:flex;flex-direction:column;gap:8px">';
+    var bh = '<p style="font-size:14px;font-weight:600;margin:0 0 14px">What&rsquo;s happening?</p><div style="display:flex;flex-direction:column;gap:8px">';
     options.forEach(function(o) {
       bh += '<button class="btn bg" data-k="' + o.key + '" onclick="sos_step(1,this.dataset.k)" style="display:flex;align-items:center;gap:10px;padding:12px 14px;text-align:left;font-size:14px">' +
             '<span style="font-size:22px;flex-shrink:0">' + o.icon + '</span><span>' + o.label + '</span></button>';
@@ -9828,7 +9828,7 @@ function sos_step(step, key) {
     card.next_24h.forEach(function(s){ bh += '<li style="margin-bottom:6px">' + s + '</li>'; });
     bh += '</ol>';
     sos_set(bh, '<button class="btn bg bs" style="flex:1" onclick="sos_step(0,null)">&#x2190; Back</button>' +
-      '<button class="btn bp" style="flex:1" data-lt="' + card.log_type + '" onclick="close_sos();switch_tab(\'maint\')">Log this</button>');
+      '<button class="btn bp" style="flex:1" data-lt="' + card.log_type + '" onclick="close_sos();switch_tab(\\'maint\\')">Log this</button>');
   }
 }
 
@@ -10403,7 +10403,7 @@ function onb_step(step) {
     body.innerHTML = '<div style="text-align:center;padding:32px 0 16px">' +
       '<div style="font-size:72px;margin-bottom:12px">&#x1F420;</div>' +
       '<div style="font-size:24px;font-weight:700;color:var(--deep);margin-bottom:8px">Welcome to AquaTracker</div>' +
-      '<div style="font-size:15px;color:var(--muted);max-width:300px;margin:0 auto;line-height:1.5">Your fish tank companion. Let\'s set up your first tank to get started.</div>' +
+      '<div style="font-size:15px;color:var(--muted);max-width:300px;margin:0 auto;line-height:1.5">Your fish tank companion. Let&rsquo;s set up your first tank to get started.</div>' +
       '</div>';
     foot.innerHTML = '<button class="btn bp" style="flex:1;padding:14px" onclick="onb_step(1)">Set Up My Tank</button>' +
       '<button class="btn bg" style="padding:14px;white-space:nowrap" onclick="finish_onboarding()">Skip for now</button>';
@@ -10423,14 +10423,14 @@ function onb_step(step) {
     body.innerHTML = '<div style="text-align:center;padding:24px 0 8px">' +
       '<div style="font-size:56px;margin-bottom:12px">&#x2705;</div>' +
       '<div style="font-size:20px;font-weight:700;color:var(--deep);margin-bottom:8px">Your tank is ready!</div>' +
-      '<div style="font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.5">Here\'s what to do next:</div>' +
+      '<div style="font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.5">Here&rsquo;s what to do next:</div>' +
       '</div>' +
       '<div style="display:flex;flex-direction:column;gap:10px">' +
-      '<button class="btn bg" onclick="finish_onboarding();switch_tab(\'wlog\')" style="display:flex;align-items:center;gap:12px;padding:14px;text-align:left">' +
+      '<button class="btn bg" onclick="finish_onboarding();switch_tab(\\'wlog\\')" style="display:flex;align-items:center;gap:12px;padding:14px;text-align:left">' +
       '<span style="font-size:28px">&#x1F4CA;</span><div><div style="font-weight:600;font-size:14px">Log Water Parameters</div><div style="font-size:12px;color:var(--muted)">Test your water and log the results</div></div></button>' +
-      '<button class="btn bg" onclick="finish_onboarding();switch_tab(\'life\')" style="display:flex;align-items:center;gap:12px;padding:14px;text-align:left">' +
+      '<button class="btn bg" onclick="finish_onboarding();switch_tab(\\'life\\')" style="display:flex;align-items:center;gap:12px;padding:14px;text-align:left">' +
       '<span style="font-size:28px">&#x1F41F;</span><div><div style="font-weight:600;font-size:14px">Add Livestock</div><div style="font-size:12px;color:var(--muted)">Add fish, plants, and equipment</div></div></button>' +
-      '<button class="btn bg" onclick="finish_onboarding();switch_tab(\'recs\')" style="display:flex;align-items:center;gap:12px;padding:14px;text-align:left">' +
+      '<button class="btn bg" onclick="finish_onboarding();switch_tab(\\'recs\\')" style="display:flex;align-items:center;gap:12px;padding:14px;text-align:left">' +
       '<span style="font-size:28px">&#x1F4A1;</span><div><div style="font-weight:600;font-size:14px">Explore Recommendations</div><div style="font-size:12px;color:var(--muted)">Discover compatible species for your tank</div></div></button>' +
       '</div>';
     foot.innerHTML = '<button class="btn bp" style="flex:1;padding:14px" onclick="finish_onboarding()">Go to Dashboard</button>';
