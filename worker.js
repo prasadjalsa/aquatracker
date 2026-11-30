@@ -5747,6 +5747,24 @@ function r_life() {
   }
   h += '</div>';
 
+  // Source Water card
+  var sw_data = (tank_qt||{}).source_water || {};
+  h += '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
+       '<div class="ctitle" style="margin:0">Source Water</div>' +
+       '<button class="btn bp bs" onclick="open_sw_modal()" style="font-size:12px">Edit</button></div>';
+  if (sw_data.type) {
+    h += '<div style="font-size:13px;margin-bottom:8px"><strong>' + esc(sw_data.type) + '</strong></div>';
+    var sw_params = [{k:'ph',l:'pH'},{k:'kh',l:'KH'},{k:'gh',l:'GH'},{k:'tds',l:'TDS (ppm)'}];
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px">';
+    sw_params.forEach(function(p) {
+      h += '<div><span style="color:var(--muted)">' + p.l + ':</span> <strong>' + (sw_data[p.k]!=null?sw_data[p.k]:'—') + '</strong></div>';
+    });
+    h += '</div>';
+  } else {
+    h += '<div style="font-size:13px;color:var(--muted)">Not set. Add your tap or RO water profile to enable the blend calculator.</div>';
+  }
+  h += '</div>';
+
   el.innerHTML = h;
 }
 
@@ -7084,24 +7102,6 @@ async function r_recs() {
   }
   h += '</div>';
   h += r_sched_check(tank, salt, co2_info);
-  h += '</div>';
-
-  // Source Water card
-  var sw_data = tank.source_water || {};
-  h += '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
-       '<div class="ctitle" style="margin:0">Source Water</div>' +
-       '<button class="btn bp bs" onclick="open_sw_modal()" style="font-size:12px">Edit</button></div>';
-  if (sw_data.type) {
-    h += '<div style="font-size:13px;margin-bottom:8px"><strong>' + esc(sw_data.type) + '</strong></div>';
-    var sw_params = [{k:'ph',l:'pH'},{k:'kh',l:'KH'},{k:'gh',l:'GH'},{k:'tds',l:'TDS (ppm)'}];
-    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px">';
-    sw_params.forEach(function(p) {
-      h += '<div><span style="color:var(--muted)">' + p.l + ':</span> <strong>' + (sw_data[p.k]!=null?sw_data[p.k]:'—') + '</strong></div>';
-    });
-    h += '</div>';
-  } else {
-    h += '<div style="font-size:13px;color:var(--muted)">Not set. Add your tap or RO water profile to enable the blend calculator.</div>';
-  }
   h += '</div>';
 
   // Fertilizer / Additive Reservoirs card — dosing reservoirs with daily breakdown
