@@ -5398,6 +5398,66 @@ async function r_dash() {
   el.innerHTML = h;
 }
 
+// ===== SOURCE WATER =====
+function open_sw_modal() {
+  var d = ld(), tid = at();
+  var tank = d.tanks.find(function(t){ return t.id === tid; }); if (!tank) return;
+  var sw = tank.source_water || {};
+  var types = ['Tap','RO','RO + Remineralised','Well','Rainwater'];
+  om('<div class="mtitle">Source Water Profile</div>' +
+    fg('Water Type', '<select id="sw_type" style="width:100%">' + types.map(function(t){ return '<option value="' + t + '"' + (sw.type===t?' selected':'') + '>' + t + '</option>'; }).join('') + '</select>') +
+    '<div class="frow">' +
+    fgh('pH', '<input type="number" id="sw_ph" step="0.01" placeholder="e.g. 7.2" value="' + (sw.ph!=null?sw.ph:'') + '">', '') +
+    fgh('KH (dKH)', '<input type="number" id="sw_kh" step="0.1" placeholder="e.g. 3" value="' + (sw.kh!=null?sw.kh:'') + '">', '') +
+    '</div><div class="frow">' +
+    fgh('GH (dGH)', '<input type="number" id="sw_gh" step="0.1" placeholder="e.g. 6" value="' + (sw.gh!=null?sw.gh:'') + '">', '') +
+    fgh('TDS (ppm)', '<input type="number" id="sw_tds" step="1" placeholder="e.g. 150" value="' + (sw.tds!=null?sw.tds:'') + '">', '') +
+    '</div>' +
+    '<div class="mact"><button class="btn bg" onclick="cm()">Cancel</button><button class="btn bp" onclick="save_sw()">Save</button></div>');
+}
+function save_sw() {
+  var d = ld(), tid = at();
+  var sw = {
+    type: (document.getElementById('sw_type')||{}).value || 'Tap',
+    ph:  (document.getElementById('sw_ph')  && document.getElementById('sw_ph').value)  ? parseFloat(document.getElementById('sw_ph').value)  : null,
+    kh:  (document.getElementById('sw_kh')  && document.getElementById('sw_kh').value)  ? parseFloat(document.getElementById('sw_kh').value)  : null,
+    gh:  (document.getElementById('sw_gh')  && document.getElementById('sw_gh').value)  ? parseFloat(document.getElementById('sw_gh').value)  : null,
+    tds: (document.getElementById('sw_tds') && document.getElementById('sw_tds').value) ? parseFloat(document.getElementById('sw_tds').value) : null
+  };
+  d.tanks = d.tanks.map(function(t){ return t.id === tid ? Object.assign({}, t, {source_water:sw}) : t; });
+  sv(d); cm(); r_life();
+}
+function calc_blend() {
+  var pct_el = document.getElementById('blend_pct');
+  var out_el = document.getElementById('blend_out');
+  if (!pct_el || !out_el) return;
+  var pct = parseFloat(pct_el.value) || 25;
+  document.getElementById('blend_pct_lbl').textContent = pct + '%';
+  var d = ld(), tid = at();
+  var tank = d.tanks.find(function(t){ return t.id === tid; });
+  var sw = tank ? (tank.source_water || {}) : {};
+  var lr = last_r(tid);
+  var rng = overlap(tid);
+  var params = [
+    {k:'ph',  l:'pH',    mn: rng&&rng.ph.ok?rng.ph.min:null, mx: rng&&rng.ph.ok?rng.ph.max:null, tox:false},
+    {k:'kh',  l:'KH (dKH)', mn:3, mx:8, tox:false},
+    {k:'gh',  l:'GH (dGH)', mn: rng&&rng.gh&&rng.gh.ok?rng.gh.min:null, mx: rng&&rng.gh&&rng.gh.ok?rng.gh.max:null, tox:false},
+    {k:'tds', l:'TDS (ppm)', mn:null, mx:null, tox:false}
+  ];
+  var row_html = '';
+  params.forEach(function(p) {
+    var cur = lr ? lr[p.k] : null;
+    var src = sw[p.k];
+    if (cur === null || cur === undefined || src === null || src === undefined) return;
+    var predicted = Math.round((cur * (1 - pct/100) + src * (pct/100)) * 100) / 100;
+    var cls = cls_val(predicted, p.mn, p.mx, p.tox);
+    var icon = cls === 'ok' ? '&#x2714;' : cls === 'warn' ? '&#x26A0;' : '&#x2715;';
+    var col = cls === 'ok' ? 'var(--ok)' : cls === 'warn' ? 'var(--warn)' : 'var(--danger)';
+    row_html += '<tr><td>' + p.l + '</td><td style="color:var(--muted)">' + cur + '</td><td style="font-weight:600;color:' + col + '">' + predicted + '</td><td style="color:' + col + '">' + icon + '</td></tr>';
+  });
+  out_el.innerHTML = row_html ? '<table><tr><th>Parameter</th><th>Current</th><th>After WC</th><th></th></tr>' + row_html + '</table>' : '<p style="color:var(--muted);font-size:13px">Log water parameters and set your source water profile to see blend predictions.</p>';
+}
+
 // ===== LIFE TAB =====
 function r_life() {
   var tid = at(), d = ld(), el = document.getElementById('p-life');
@@ -6902,6 +6962,25 @@ async function r_recs() {
   h += '</div>';
   h += r_sched_check(tank, salt, co2_info);
   h += '</div>';
+
+  // Source Water card
+  var sw_data = tank.source_water || {};
+  h += '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
+       '<div class="ctitle" style="margin:0">Source Water</div>' +
+       '<button class="btn bp bs" onclick="open_sw_modal()" style="font-size:12px">Edit</button></div>';
+  if (sw_data.type) {
+    h += '<div style="font-size:13px;margin-bottom:8px"><strong>' + esc(sw_data.type) + '</strong></div>';
+    var sw_params = [{k:'ph',l:'pH'},{k:'kh',l:'KH'},{k:'gh',l:'GH'},{k:'tds',l:'TDS (ppm)'}];
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px">';
+    sw_params.forEach(function(p) {
+      h += '<div><span style="color:var(--muted)">' + p.l + ':</span> <strong>' + (sw_data[p.k]!=null?sw_data[p.k]:'—') + '</strong></div>';
+    });
+    h += '</div>';
+  } else {
+    h += '<div style="font-size:13px;color:var(--muted)">Not set. Add your tap or RO water profile to enable the blend calculator.</div>';
+  }
+  h += '</div>';
+
   // Fertilizer / Additive Reservoirs card — dosing reservoirs with daily breakdown
   var tank_res_r = (d.reservoirs||[]).filter(function(r){return r.tank_id===tid && r.daily_dose_ml;});
   if (tank_res_r.length) {
@@ -8629,6 +8708,23 @@ function r_tools() {
   });
   h += '</div>';
 
+  // === Blend Calculator ===
+  var sw_bc = tank.source_water || {};
+  var lr_bc = last_r(tid);
+  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Water Change Blend Calculator</div>' +
+       '<p style="font-size:13px;color:var(--muted);margin:0 0 12px">Predict how a water change will shift your parameters.</p>' +
+       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
+       '<label style="font-size:13px;font-weight:600;white-space:nowrap">Water change: <span id="blend_pct_lbl">25%</span></label>' +
+       '<input type="range" id="blend_pct" min="10" max="50" step="5" value="25" style="flex:1" oninput="calc_blend()"></div>';
+  if (!sw_bc.type) {
+    h += '<div class="cinfo" style="font-size:13px">Set your source water profile in My Tank &rarr; Source Water to enable this calculator.</div>';
+  } else if (!lr_bc) {
+    h += '<div class="cinfo" style="font-size:13px">Log a water reading first to use the blend calculator.</div>';
+  } else {
+    h += '<div id="blend_out"></div>';
+  }
+  h += '</div>';
+
   // === Marine Test Kit Card (shown instead of BIONIX for saltwater) ===
   if (salt) {
     h += '<div class="card">';
@@ -9254,7 +9350,7 @@ function r_tools() {
   h += '</div>';
 
   el.innerHTML = h;
-  calc_wc(); calc_dose(); calc_gh(); calc_kh();
+  calc_wc(); calc_dose(); calc_gh(); calc_kh(); calc_blend();
 }
 
 // ===== APP CORE =====
