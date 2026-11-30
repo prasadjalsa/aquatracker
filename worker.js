@@ -5278,8 +5278,7 @@ async function r_dash() {
 
   // Quick Actions bar — always visible
   h += '<div class="card" style="margin-bottom:12px"><div class="ctitle" style="margin-bottom:8px">Quick Actions</div>' +
-       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-       '<button class="btn bg bs" onclick="open_feed_modal(at())" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F41F; Log Feeding</button>' +
+       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' +
        '<button class="btn bg bs" onclick="switch_tab(\\'wlog\\')" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4CA; Log Parameters</button>' +
        '<button class="btn bg bs" onclick="open_log_wc_modal()" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4A7; Water Change</button>' +
        '<button class="btn bg bs" onclick="open_log_note_modal()" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4DD; Log Note</button>' +
