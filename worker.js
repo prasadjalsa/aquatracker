@@ -9864,6 +9864,71 @@ async function load_user_data() {
   } catch(e) { set_db_status('offline'); show_auth_screen(); return false; }
 }
 
+// ===== ONBOARDING =====
+function show_onboarding() {
+  var wiz = document.getElementById('onb_wiz'); if (!wiz) { init(); return; }
+  wiz.style.display = 'flex'; onb_step(0);
+}
+function onb_step(step) {
+  var body = document.getElementById('onb_body');
+  var foot = document.getElementById('onb_foot');
+  if (!body || !foot) return;
+  if (step === 0) {
+    body.innerHTML = '<div style="text-align:center;padding:32px 0 16px">' +
+      '<div style="font-size:72px;margin-bottom:12px">&#x1F420;</div>' +
+      '<div style="font-size:24px;font-weight:700;color:var(--deep);margin-bottom:8px">Welcome to AquaTracker</div>' +
+      '<div style="font-size:15px;color:var(--muted);max-width:300px;margin:0 auto;line-height:1.5">Your fish tank companion. Let\'s set up your first tank to get started.</div>' +
+      '</div>';
+    foot.innerHTML = '<button class="btn bp" style="flex:1;padding:14px" onclick="onb_step(1)">Set Up My Tank</button>' +
+      '<button class="btn bg" style="padding:14px;white-space:nowrap" onclick="finish_onboarding()">Skip for now</button>';
+  } else if (step === 1) {
+    var td = today_str();
+    body.innerHTML = '<div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px">Step 1 of 1</div>' +
+      '<div style="font-size:18px;font-weight:700;color:var(--deep);margin-bottom:16px">Tell me about your tank</div>' +
+      '<form id="onb_form" onsubmit="onb_submit(event)">' +
+      fg('Tank Name', '<input type="text" name="name" placeholder="e.g. Living Room 20G" required>') +
+      fg('Tank Type', '<select name="tank_type" style="width:100%"><option value="fresh">Freshwater</option><option value="salt">Saltwater (FOWLR)</option><option value="reef">Reef Tank</option></select>') +
+      '<div class="frow">' + vol_flds('', '') + '</div>' +
+      fg('Date you set it up', '<input type="date" name="setup" value="' + td + '" required>') +
+      '<button type="submit" class="btn bp" style="width:100%;padding:14px;margin-top:8px">Create My Tank</button>' +
+      '</form>';
+    foot.innerHTML = '<button class="btn bg" style="padding:12px;flex:1;white-space:nowrap" onclick="finish_onboarding()">Skip for now</button>';
+  } else if (step === 2) {
+    body.innerHTML = '<div style="text-align:center;padding:24px 0 8px">' +
+      '<div style="font-size:56px;margin-bottom:12px">&#x2705;</div>' +
+      '<div style="font-size:20px;font-weight:700;color:var(--deep);margin-bottom:8px">Your tank is ready!</div>' +
+      '<div style="font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.5">Here\'s what to do next:</div>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px">' +
+      '<button class="btn bg" onclick="finish_onboarding();switch_tab(\'wlog\')" style="display:flex;align-items:center;gap:12px;padding:14px;text-align:left">' +
+      '<span style="font-size:28px">&#x1F4CA;</span><div><div style="font-weight:600;font-size:14px">Log Water Parameters</div><div style="font-size:12px;color:var(--muted)">Test your water and log the results</div></div></button>' +
+      '<button class="btn bg" onclick="finish_onboarding();switch_tab(\'life\')" style="display:flex;align-items:center;gap:12px;padding:14px;text-align:left">' +
+      '<span style="font-size:28px">&#x1F41F;</span><div><div style="font-weight:600;font-size:14px">Add Livestock</div><div style="font-size:12px;color:var(--muted)">Add fish, plants, and equipment</div></div></button>' +
+      '<button class="btn bg" onclick="finish_onboarding();switch_tab(\'recs\')" style="display:flex;align-items:center;gap:12px;padding:14px;text-align:left">' +
+      '<span style="font-size:28px">&#x1F4A1;</span><div><div style="font-weight:600;font-size:14px">Explore Recommendations</div><div style="font-size:12px;color:var(--muted)">Discover compatible species for your tank</div></div></button>' +
+      '</div>';
+    foot.innerHTML = '<button class="btn bp" style="flex:1;padding:14px" onclick="finish_onboarding()">Go to Dashboard</button>';
+  }
+}
+function onb_submit(e) {
+  e.preventDefault(); var f = e.target;
+  var lit = parseFloat(f.lit.value) || 0;
+  var gal = parseFloat(f.gal.value) || 0;
+  if (get_pref().vol === 'L' && lit) gal = lit / 3.78541;
+  var type_val = f.tank_type.value;
+  var t_type = type_val === 'reef' ? 'salt' : type_val;
+  var t_sub  = type_val === 'reef' ? 'reef' : 'fowlr';
+  add_tank(f.name.value, gal, f.setup.value, '', null, null, null, null, null, t_type, t_sub);
+  onb_step(2);
+}
+function finish_onboarding() {
+  var d = ld(); if (!d.flags) d.flags = {};
+  d.flags.onboarding_done = true; sv(d);
+  var wiz = document.getElementById('onb_wiz');
+  if (wiz) wiz.style.display = 'none';
+  init();
+}
+
 async function startup() {
   await load_ref_data();
   var token = localStorage.getItem('aq_token');
@@ -9911,6 +9976,11 @@ async function startup() {
     _changed2 = true;
   }
   if (_changed2) sv(_md2);
+  // Show onboarding for first-time users with no real tanks
+  var _od = ld();
+  if (!(_od.tanks||[]).filter(function(t){return !t.preview;}).length && !(_od.flags&&_od.flags.onboarding_done)) {
+    show_onboarding(); return;
+  }
   init();
   if (new URLSearchParams(location.search).get('tab') === 'maint') {
     switch_tab('maint');
@@ -10060,9 +10130,11 @@ window.addEventListener('DOMContentLoaded', startup);
   <div id="rec_wiz_body" style="flex:1;overflow-y:auto;padding:16px"></div>
   <div id="rec_wiz_foot" style="padding:12px 16px;border-top:1px solid #eee;display:flex;gap:8px;flex-shrink:0"></div>
 </div>
-</body>
-
-<!-- ===== AUTH OVERLAY ===== -->
+<div id="onb_wiz" style="display:none;position:fixed;inset:0;background:#f8fafc;z-index:980;flex-direction:column;overflow-y:auto">
+  <div id="onb_body" style="flex:1;padding:24px 20px;max-width:420px;margin:0 auto;width:100%;box-sizing:border-box"></div>
+  <div id="onb_foot" style="padding:12px 16px;border-top:1px solid #eee;display:flex;gap:8px;max-width:420px;margin:0 auto;width:100%;box-sizing:border-box"></div>
+</div>
+</body> -->
 <div id="auth_scr" style="display:flex;position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0a2342 0%,#1a6898 100%);align-items:center;justify-content:center;padding:16px">
   <div style="background:#fff;border-radius:16px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 16px 48px rgba(0,0,0,.3)">
     <div style="text-align:center;margin-bottom:20px">
