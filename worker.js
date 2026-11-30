@@ -4927,6 +4927,56 @@ function switch_tab(t) {
   render_tab();
 }
 
+// ===== QUICK ACTION MODALS =====
+function open_log_wc_modal() {
+  var vol_unit = get_pref().vol === 'L' ? 'L' : 'gal';
+  om('<div class="mtitle">&#x1F4A7; Log Water Change</div>' +
+    '<div class="fg"><label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">Date</label>' +
+    '<input type="date" id="lwc_date" value="' + today_str() + '" style="width:100%;box-sizing:border-box"></div>' +
+    '<div class="fg"><label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">Volume changed (' + vol_unit + ') <span style="font-weight:400;color:var(--muted)">(optional)</span></label>' +
+    '<input type="number" id="lwc_vol" min="0" step="0.1" placeholder="e.g. 15" style="width:100%;box-sizing:border-box"></div>' +
+    '<div class="fg"><label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">Note <span style="font-weight:400;color:var(--muted)">(optional)</span></label>' +
+    '<input type="text" id="lwc_note" placeholder="e.g. 20% change, used RO water" style="width:100%;box-sizing:border-box"></div>' +
+    '<div class="mact"><button class="btn bg" onclick="cm()">Cancel</button>' +
+    '<button class="btn bp" onclick="confirm_log_wc()">Save</button></div>');
+}
+function confirm_log_wc() {
+  var d = ld();
+  var date_el = document.getElementById('lwc_date');
+  var vol_el  = document.getElementById('lwc_vol');
+  var note_el = document.getElementById('lwc_note');
+  var entry = {id:gid(), task_id:null, tank_id:at(),
+    date:(date_el&&date_el.value)?date_el.value:today_str(),
+    task_type:'Water Change', task_name:'Water Change',
+    notes:(note_el&&note_el.value)?note_el.value:'',
+    skipped:false,
+    vol_changed:(vol_el&&vol_el.value)?parseFloat(vol_el.value):null};
+  if (!d.maint_log) d.maint_log = [];
+  d.maint_log.push(entry); sv(d); cm(); r_dash();
+}
+function open_log_note_modal() {
+  om('<div class="mtitle">&#x1F4DD; Log Note</div>' +
+    '<div class="fg"><label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">Date</label>' +
+    '<input type="date" id="lnote_date" value="' + today_str() + '" style="width:100%;box-sizing:border-box"></div>' +
+    '<div class="fg"><label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">Note</label>' +
+    '<textarea id="lnote_text" rows="3" placeholder="e.g. Fish showing normal behaviour, added new decor" style="width:100%;box-sizing:border-box;resize:vertical"></textarea></div>' +
+    '<div class="mact"><button class="btn bg" onclick="cm()">Cancel</button>' +
+    '<button class="btn bp" onclick="confirm_log_note()">Save</button></div>');
+  setTimeout(function(){ var el = document.getElementById(\'lnote_text\'); if (el) el.focus(); }, 50);
+}
+function confirm_log_note() {
+  var d = ld();
+  var date_el = document.getElementById('lnote_date');
+  var text_el = document.getElementById('lnote_text');
+  var txt = (text_el && text_el.value.trim()) ? text_el.value.trim() : '';
+  if (!txt) return;
+  var entry = {id:gid(), task_id:null, tank_id:at(),
+    date:(date_el&&date_el.value)?date_el.value:today_str(),
+    task_type:'Note', task_name:'Note', notes:txt, skipped:false};
+  if (!d.maint_log) d.maint_log = [];
+  d.maint_log.push(entry); sv(d); cm(); r_dash();
+}
+
 // ===== DASHBOARD =====
 async function r_dash() {
   var tid = at(), d = ld(), el = document.getElementById('p-dash');
@@ -5001,15 +5051,31 @@ async function r_dash() {
 
   var has_real_data = d.tanks.filter(function(t){return !t.preview;}).length > 0;
 
-  // Maintenance banner
-  if (overdue.length > 0 || due_today.length > 0) {
-    var msg_parts = [];
-    if (overdue.length) msg_parts.push(overdue.length + ' task' + (overdue.length > 1 ? 's' : '') + ' overdue');
-    if (due_today.length) msg_parts.push(due_today.length + ' due today');
-    h += '<div class="cwarn" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">' +
-         '<span>&#x26A0; Maintenance reminder: ' + msg_parts.join(', ') + '.</span>' +
-         '<button class="btn bd bs" data-sw="maint" onclick="switch_tab(this.dataset.sw)">View Tasks</button></div>';
+  // Today panel — overdue + due tasks with inline Mark Done
+  var today_tasks = overdue.concat(due_today);
+  if (today_tasks.length > 0) {
+    h += '<div class="card" style="margin-bottom:12px"><div class="ctitle" style="margin-bottom:8px">&#x1F4CB; Today\'s Tasks</div>';
+    today_tasks.forEach(function(task) {
+      var dt = days_til(task.next_due);
+      var badge = dt < 0
+        ? '<span style="color:var(--danger);font-size:12px;font-weight:600">' + Math.abs(dt) + 'd overdue</span>'
+        : '<span style="color:var(--warn);font-size:12px;font-weight:600">Due today</span>';
+      h += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid #f0f4f8">' +
+           '<div><div style="font-size:14px;font-weight:500">' + esc(task.name) + '</div>' +
+           '<div style="margin-top:2px">' + badge + '</div></div>' +
+           '<button class="btn bp bs" data-id="' + task.id + '" onclick="mark_done_prompt(this.dataset.id)" style="white-space:nowrap">Done</button></div>';
+    });
+    h += '</div>';
   }
+
+  // Quick Actions bar — always visible
+  h += '<div class="card" style="margin-bottom:12px"><div class="ctitle" style="margin-bottom:8px">Quick Actions</div>' +
+       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+       '<button class="btn bg bs" onclick="open_feed_modal(at())" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F41F; Log Feeding</button>' +
+       '<button class="btn bg bs" onclick="switch_tab(\'wlog\')" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4CA; Log Parameters</button>' +
+       '<button class="btn bg bs" onclick="open_log_wc_modal()" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4A7; Water Change</button>' +
+       '<button class="btn bg bs" onclick="open_log_note_modal()" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;font-size:13px">&#x1F4DD; Log Note</button>' +
+       '</div></div>';
 
   // Setup checklist
   h += r_setup_card(tid);
