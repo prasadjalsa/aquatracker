@@ -2228,6 +2228,24 @@ function get_low_res_s(ud, today_str) {
   });
   return alerts;
 }
+function get_qt_complete_s(ud, local_date) {
+  var tank_map = {};
+  (ud.tanks || []).forEach(function(t){ tank_map[t.id] = t; });
+  var alerts = [];
+  (ud.stock || []).forEach(function(s) {
+    if (!s.qt_start) return;
+    var qt_days = s.qt_days || 28;
+    var da = new Date(s.qt_start + 'T00:00:00Z');
+    var db = new Date(local_date + 'T00:00:00Z');
+    var elapsed = Math.round((db - da) / 86400000);
+    if (elapsed !== qt_days) return;
+    var tank = tank_map[s.tank_id];
+    if (tank && tank.is_qt) {
+      alerts.push({name: s.display_name || s.species_id, tank: tank.name});
+    }
+  });
+  return alerts;
+}
 async function handle_scheduled(env) {
   var now = new Date();
   var now_utc = {
@@ -2251,8 +2269,9 @@ async function handle_scheduled(env) {
       var tank_map = {};
       (ud.tanks || []).forEach(function(t){ tank_map[t.id] = t.name; });
       var due = get_due_tasks_s(now_utc, ud);
-      // fire low-reservoir alerts once per day at the 8am local slot (window 16 = 8:00–8:29am)
+      // fire low-reservoir and QT-complete alerts once per day at the 8am local slot (window 16 = 8:00–8:29am)
       var low_res = local_window === 16 ? get_low_res_s(ud, local_date) : [];
+      var qt_done = local_window === 16 ? get_qt_complete_s(ud, local_date) : [];
       var msgs = [];
       if (due.length === 1) {
         msgs.push(due[0].name + ' — ' + (tank_map[due[0].tank_id] || 'your tank'));
@@ -2263,6 +2282,9 @@ async function handle_scheduled(env) {
       }
       low_res.forEach(function(a) {
         msgs.push(a.name + ' running low (' + a.days_msg + ') — ' + a.tank);
+      });
+      qt_done.forEach(function(a) {
+        msgs.push(a.name + ' has completed quarantine in ' + a.tank + ' — ready to move!');
       });
       if (msgs.length === 0) continue;
       var status = await send_push(row, env, msgs.join('\n'));
@@ -2632,7 +2654,7 @@ function fl_lbl() { return get_pref().vol === 'L' ? 'LPH' : 'GPH'; }
 function inp_fl(v) { var n = parseFloat(v) || 0; return get_pref().vol === 'L' ? Math.round(n / 3.78541) : n; }
 
 // ===== TANKS =====
-function add_tank(name, gal, setup, notes, rt_min, rt_max, len_cm, wid_cm, ht_cm, tank_type, salt_subtype) {
+function add_tank(name, gal, setup, notes, rt_min, rt_max, len_cm, wid_cm, ht_cm, tank_type, salt_subtype, is_qt) {
   var d = ld(), g = parseFloat(gal) || 0;
   var t = {id:gid(), name:name, gallons:g, liters:g2l(g), setup_date:setup, notes:notes||'',
            room_tmin: rt_min ? parseFloat(rt_min) : null,
@@ -2642,10 +2664,11 @@ function add_tank(name, gal, setup, notes, rt_min, rt_max, len_cm, wid_cm, ht_cm
            height_cm: ht_cm  ? parseFloat(ht_cm)  : null,
            tank_type: tank_type || 'fresh',
            salt_subtype: salt_subtype || 'fowlr',
+           is_qt: !!is_qt,
            substrate_liters: 0};
   d.tanks.push(t); sv(d); sat(t.id); return t.id;
 }
-function upd_tank(id, name, gal, setup, notes, rt_min, rt_max, show_feed_log, len_cm, wid_cm, ht_cm, tank_type, salt_subtype, sched) {
+function upd_tank(id, name, gal, setup, notes, rt_min, rt_max, show_feed_log, len_cm, wid_cm, ht_cm, tank_type, salt_subtype, sched, is_qt) {
   var d = ld(), g = parseFloat(gal) || 0;
   d.tanks = d.tanks.map(function(t) {
     if (t.id !== id) return t;
@@ -2658,7 +2681,8 @@ function upd_tank(id, name, gal, setup, notes, rt_min, rt_max, show_feed_log, le
       width_cm:  wid_cm ? parseFloat(wid_cm) : null,
       height_cm: ht_cm  ? parseFloat(ht_cm)  : null,
       tank_type: tank_type || t.tank_type || 'fresh',
-      salt_subtype: salt_subtype || t.salt_subtype || 'fowlr'
+      salt_subtype: salt_subtype || t.salt_subtype || 'fowlr',
+      is_qt: !!is_qt
     });
     if (sched) {
       upd.sched_light_on  = sched.light_on;
@@ -2955,7 +2979,7 @@ function add_stock(tid, sid, dname, qty, added, notes, male, female, cost) {
   if (male !== undefined && male !== '') entry.male = parseInt(male) || 0;
   if (female !== undefined && female !== '') entry.female = parseInt(female) || 0;
   if (cost) entry.cost = parseFloat(cost) || 0;
-  d.stock.push(entry); sv(d);
+  d.stock.push(entry); sv(d); return entry.id;
 }
 function del_stock(id) {
   var d = ld(), item = d.stock.find(function(x){return x.id===id;});
@@ -5061,24 +5085,43 @@ function calc_hs_quick(tid, d) {
   return {score:score, color:color};
 }
 function tank_overview_card_html(tk, d) {
-  var hs = calc_hs_quick(tk.id, d);
+  var is_qt = !!tk.is_qt;
+  var hs = is_qt ? null : calc_hs_quick(tk.id, d);
   var tasks = (d.tasks || []).filter(function(x){ return x.tank_id === tk.id; });
   var overdue = tasks.filter(function(x){ return days_til(x.next_due) < 0; });
   var lr = last_r(tk.id);
   var last_f = last_feeding(tk.id);
-  var type_icon = (tk.type === 'Saltwater' || tk.type === 'Reef') ? '&#x1F41F;' : '&#x1F33F;';
+  var type_icon = is_qt ? '&#x1F52C;' : ((tk.type === 'Saltwater' || tk.type === 'Reef') ? '&#x1F41F;' : '&#x1F33F;');
   var overdue_badge = overdue.length > 0
     ? '<span style="background:var(--danger);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700">' + overdue.length + ' overdue</span>'
     : '<span style="color:var(--ok);font-size:11px">&#x2714; On track</span>';
   var param_txt = lr ? 'Params: ' + lr.date : '<span style="color:var(--muted)">No readings</span>';
   var feed_txt = last_f ? 'Fed: ' + ts_ago(last_f.ts) : '<span style="color:var(--muted)">Never fed</span>';
-  return '<div onclick="sat(\'' + tk.id + '\');render_tab()" style="cursor:pointer;border:2px solid ' + hs.color + ';border-radius:10px;padding:10px;background:#fff">' +
+  var bottom_line = '';
+  if (is_qt) {
+    var qt_fish = d.stock.filter(function(s){ return s.tank_id === tk.id && s.qt_start; });
+    if (qt_fish.length) {
+      var soonest = qt_fish.reduce(function(a, s) {
+        var rem = Math.max(0, (s.qt_days||28) - day_diff(s.qt_start, today_str()));
+        return rem < a.rem ? {rem:rem, name:s.display_name||s.species_id} : a;
+      }, {rem:999, name:''});
+      bottom_line = soonest.rem === 0
+        ? '<span style="color:var(--ok);font-weight:700">&#x2714; ' + esc(soonest.name) + ' ready to move</span>'
+        : '<span style="color:#9b59b6;font-size:11px">&#x1F52C; ' + soonest.rem + 'd until QT done</span>';
+    } else {
+      bottom_line = '<span style="color:var(--muted);font-size:11px">&#x1F52C; Quarantine Tank</span>';
+    }
+  } else {
+    bottom_line = '<span style="font-size:11px;font-weight:700;color:' + hs.color + '">Health: ' + hs.score + '/100</span>';
+  }
+  var border_color = is_qt ? '#9b59b6' : (hs ? hs.color : '#ccd5de');
+  return '<div onclick="sat(\'' + tk.id + '\');render_tab()" style="cursor:pointer;border:2px solid ' + border_color + ';border-radius:10px;padding:10px;background:#fff">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">' +
     '<span style="font-size:14px;font-weight:700">' + type_icon + ' ' + esc(tk.name) + '</span>' +
     overdue_badge + '</div>' +
     '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + param_txt + '</div>' +
     '<div style="font-size:12px;color:var(--muted)">' + feed_txt + '</div>' +
-    '<div style="font-size:11px;font-weight:700;color:' + hs.color + ';margin-top:4px">Health: ' + hs.score + '/100</div>' +
+    '<div style="margin-top:4px">' + bottom_line + '</div>' +
     '</div>';
 }
 
@@ -5476,6 +5519,35 @@ function calc_blend() {
 }
 
 // ===== LIFE TAB =====
+function move_from_qt(sid) {
+  var d = ld();
+  var real_tanks = d.tanks.filter(function(t){ return !t.preview && !t.is_qt && t.id !== at(); });
+  if (!real_tanks.length) { alert('No display tanks available. Add a non-quarantine tank first.'); return; }
+  var opts = real_tanks.map(function(t){ return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('');
+  om('<div class="mtitle">&#x27A1; Move to Display Tank</div>' +
+     '<form onsubmit="confirm_move_from_qt(event)">' +
+     '<input type="hidden" name="sid" value="' + sid + '">' +
+     fg('Destination tank', '<select name="dest_tid">' + opts + '</select>') +
+     '<div class="mact"><button type="button" class="btn bg" onclick="cm()">Cancel</button>' +
+     '<button type="submit" class="btn bp">Move Fish</button></div></form>');
+}
+function confirm_move_from_qt(e) {
+  e.preventDefault(); var f = e.target;
+  var d = ld(), sid = f.sid.value, dest_tid = f.dest_tid.value;
+  var s = d.stock.find(function(x){ return x.id === sid; }); if (!s) { cm(); return; }
+  var src_tank = d.tanks.find(function(t){ return t.id === s.tank_id; });
+  var dst_tank = d.tanks.find(function(t){ return t.id === dest_tid; });
+  d.stock = d.stock.map(function(x) {
+    if (x.id !== sid) return x;
+    var upd = Object.assign({}, x, {tank_id: dest_tid});
+    delete upd.qt_start; delete upd.qt_days; delete upd.qt_dest_id;
+    return upd;
+  });
+  if (!d.maint_log) d.maint_log = [];
+  d.maint_log.push({id:gid(), tank_id:s.tank_id, date:today_str(), task_type:'QT Transfer', task_name:'QT Complete',
+    notes:esc(s.display_name||s.species_id) + ' moved from ' + (src_tank?esc(src_tank.name):'QT') + ' to ' + (dst_tank?esc(dst_tank.name):'display tank')});
+  sv(d); cm(); r_life();
+}
 function r_life() {
   var tid = at(), d = ld(), el = document.getElementById('p-life');
   if (!d.tanks.find(function(t){return t.id===tid;})) { el.innerHTML = no_tank(); return; }
@@ -5487,6 +5559,39 @@ function r_life() {
   var pl = d.plants.filter(function(x){return x.tank_id===tid;});
   var sk = d.stock.filter(function(x){return x.tank_id===tid;});
   var h = '';
+
+  // QT Status card — shown only for quarantine tanks
+  var tank_qt = d.tanks.find(function(t){ return t.id === tid; });
+  if (tank_qt && tank_qt.is_qt) {
+    var qt_sk = sk.filter(function(s){ return s.qt_start; });
+    h += '<div class="card" style="border-left:4px solid #9b59b6"><div class="ctitle" style="margin-bottom:10px">&#x1F52C; Quarantine Status</div>';
+    if (!qt_sk.length) {
+      h += '<div class="cinfo" style="font-size:13px">No fish currently tracked. Add livestock to this tank to begin quarantine monitoring.</div>';
+    } else {
+      qt_sk.forEach(function(s) {
+        var qt_total = s.qt_days || 28;
+        var elapsed = day_diff(s.qt_start, today_str());
+        var remaining = Math.max(0, qt_total - elapsed);
+        var pct = Math.min(100, Math.round(elapsed / qt_total * 100));
+        var done = elapsed >= qt_total;
+        h += '<div style="border-top:1px solid #f0f4f8;padding:10px 0">' +
+             '<div style="display:flex;align-items:center;justify-content:space-between">' +
+             '<div>' +
+             '<div style="font-size:14px;font-weight:600">' + esc(s.display_name||s.species_id) + (s.qty>1?' \xD7'+s.qty:'') + '</div>' +
+             '<div style="font-size:12px;color:var(--muted);margin-top:2px">' +
+             (done ? '<span style="color:var(--ok);font-weight:600">&#x2714; QT complete — ready to move</span>' : 'Day ' + elapsed + ' of ' + qt_total + ' — ' + remaining + ' day' + (remaining!==1?'s':'') + ' left') +
+             '</div></div>';
+        if (done) {
+          h += '<button class="btn bp bs" data-id="' + s.id + '" onclick="move_from_qt(this.dataset.id)">Move &#x27A1;</button>';
+        }
+        h += '</div>';
+        h += '<div style="height:6px;background:#eee;border-radius:3px;margin-top:8px">' +
+             '<div style="height:6px;background:' + (done ? 'var(--ok)' : '#9b59b6') + ';border-radius:3px;width:' + pct + '%;transition:width .3s"></div></div>';
+        h += '</div>';
+      });
+    }
+    h += '</div>';
+  }
 
   h += '<div class="card"><div class="ctitle">Equipment <button class="btn bp bs" onclick="do_add_equip()">+ Add</button></div>';
   if (eq.length) {
@@ -7353,6 +7458,10 @@ function do_add_tank() {
     fg('Height (cm)', '<input type="number" name="height_cm" placeholder="e.g. 45" min="0">') +
     '</div>' +
     fg('Notes', '<textarea name="notes" placeholder="Optional notes about your tank"></textarea>') +
+    '<div class="fg"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400">' +
+    '<input type="checkbox" name="is_qt">' +
+    'Use as Quarantine Tank &#x1F52C;</label>' +
+    '<div style="font-size:11px;color:var(--muted);margin-top:3px">Track fish quarantine periods and get notified when they\'re ready to move.</div></div>' +
     '<div class="mact"><button type="button" class="btn bg" onclick="cm()">Cancel</button><button type="submit" class="btn bp">Add Tank</button></div>' +
     '</form>');
 }
@@ -7361,7 +7470,7 @@ function sub_add_tank(e) {
   var lit = parseFloat(f.lit.value) || 0;
   var gal = parseFloat(f.gal.value) || 0;
   if (get_pref().vol === 'L' && lit) gal = lit / 3.78541;
-  add_tank(f.name.value, gal, f.setup.value, f.notes.value, inp_t(f.room_tmin.value), inp_t(f.room_tmax.value), f.length_cm.value, f.width_cm.value, f.height_cm.value, f.tank_type.value, f.salt_subtype ? f.salt_subtype.value : 'fowlr');
+  add_tank(f.name.value, gal, f.setup.value, f.notes.value, inp_t(f.room_tmin.value), inp_t(f.room_tmax.value), f.length_cm.value, f.width_cm.value, f.height_cm.value, f.tank_type.value, f.salt_subtype ? f.salt_subtype.value : 'fowlr', f.is_qt ? f.is_qt.checked : false);
   cm(); init();
 }
 
@@ -7487,6 +7596,10 @@ function do_edit_tank() {
     '<div class="fg"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400">' +
     '<input type="checkbox" name="show_feed_log"' + (t.show_feed_log ? ' checked' : '') + '>' +
     'Show Feeding Log in the Logs tab</label></div>' +
+    '<div class="fg"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400">' +
+    '<input type="checkbox" name="is_qt"' + (t.is_qt ? ' checked' : '') + '>' +
+    'Use as Quarantine Tank &#x1F52C;</label>' +
+    '<div style="font-size:11px;color:var(--muted);margin-top:3px">Track fish quarantine periods and get notified when they\'re ready to move.</div></div>' +
     '<div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px;margin-top:12px">Daily Timer Schedule <span style="font-weight:400;font-size:11px">(optional)</span></div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">When equipment turns on and off. Recommendations will check CO2 and airstone timing.</div>' +
     '<div class="frow">' +
@@ -7518,7 +7631,7 @@ function sub_edit_tank(e) {
     air_on:    f.sched_air_on    ? (f.sched_air_on.value    || null) : null,
     air_off:   f.sched_air_off   ? (f.sched_air_off.value   || null) : null
   };
-  upd_tank(at(), f.name.value, gal, f.setup.value, f.notes.value, inp_t(f.room_tmin.value), inp_t(f.room_tmax.value), f.show_feed_log.checked, f.length_cm.value, f.width_cm.value, f.height_cm.value, f.tank_type.value, f.salt_subtype ? f.salt_subtype.value : 'fowlr', sched);
+  upd_tank(at(), f.name.value, gal, f.setup.value, f.notes.value, inp_t(f.room_tmin.value), inp_t(f.room_tmax.value), f.show_feed_log.checked, f.length_cm.value, f.width_cm.value, f.height_cm.value, f.tank_type.value, f.salt_subtype ? f.salt_subtype.value : 'fowlr', sched, f.is_qt ? f.is_qt.checked : false);
   cm(); init();
 }
 function do_edit_schedule() {
@@ -8252,7 +8365,6 @@ function do_add_stock() {
     fg('Notes', '<input type="text" name="notes" placeholder="Optional">') +
     '<div style="background:#fef3d5;border-radius:6px;padding:8px 10px;font-size:12px;color:#8a5a00;margin:10px 0"><strong>&#x1F41F; Acclimation:</strong> Float the sealed bag in your tank for 15-20 min to equalise temperature. Then add a small cup of tank water to the bag every 5 minutes for 30 minutes. Net the fish out — do not pour store water into your tank.</div>' +
     '<div style="background:#e8f4fb;border-radius:6px;padding:8px 10px;font-size:12px;color:#1a5a7a;margin-bottom:10px"><strong>&#x1F4A1; Quarantine tip:</strong> Ideally quarantine new fish in a separate tank for 2-4 weeks before adding to your main tank. This prevents disease from spreading to existing livestock.</div>' +
-    fg('Notes', '<input type="text" name="notes" placeholder="Optional">') +
     fgh('Cost (' + (get_pref().currency || '₹') + ') <span style="font-weight:400;color:var(--muted)">(optional)</span>', '<input type="number" name="cost" min="0" step="0.01" placeholder="0.00">') +
     '<div class="mact"><button type="button" class="btn bg" onclick="cm()">Cancel</button><button type="submit" class="btn bp">Add</button></div>' +
     '</form>');
@@ -8261,7 +8373,11 @@ function do_add_stock() {
 }
 function sub_add_stock(e) {
   e.preventDefault(); var f = e.target;
+  var tid = at(), d_local = ld();
+  var tank_local = d_local.tanks.find(function(t){ return t.id === tid; });
+  var is_qt_tank = !!(tank_local && tank_local.is_qt);
   var sid = f.sid.value;
+  var new_id;
   if (sid === '_custom') {
     var cname = f.csp_name.value.trim();
     if (!cname) { alert('Please enter a species name.'); return; }
@@ -8269,7 +8385,7 @@ function sub_add_stock(e) {
     add_custom_sp(sid, cname, f.csp_type.value, f.csp_tmin.value, f.csp_tmax.value,
       f.csp_pmin.value, f.csp_pmax.value, f.csp_gmin.value, f.csp_gmax.value,
       f.csp_size.value, f.csp_mingal.value, f.csp_bioload.value, f.csp_level.value, '', f.csp_zone.value, f.csp_activity.value);
-    add_stock(at(), sid, cname, f.qty.value, f.added.value, f.notes.value, '', '', f.cost ? f.cost.value : '');
+    new_id = add_stock(tid, sid, cname, f.qty.value, f.added.value, f.notes.value, '', '', f.cost ? f.cost.value : '');
   } else {
     var m = f.male ? (parseInt(f.male.value) || 0) : 0;
     var fm = f.female ? (parseInt(f.female.value) || 0) : 0;
@@ -8278,7 +8394,12 @@ function sub_add_stock(e) {
       alert(m + 'M + ' + fm + 'F = ' + (m+fm) + ', but Quantity is ' + qty + '. Please make them match.');
       return;
     }
-    add_stock(at(), sid, f.dname.value, qty, f.added.value, f.notes.value, f.male ? f.male.value : '', f.female ? f.female.value : '', f.cost ? f.cost.value : '');
+    new_id = add_stock(tid, sid, f.dname.value, qty, f.added.value, f.notes.value, f.male ? f.male.value : '', f.female ? f.female.value : '', f.cost ? f.cost.value : '');
+  }
+  if (is_qt_tank && new_id) {
+    var d2 = ld();
+    d2.stock = d2.stock.map(function(s){ return s.id === new_id ? Object.assign({}, s, {qt_start:today_str(), qt_days:28}) : s; });
+    sv(d2);
   }
   cm(); r_life();
 }
