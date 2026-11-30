@@ -22,6 +22,8 @@ export default {
     if (url.pathname === '/api/push/pubkey')                                    return handle_push_pubkey(request, env);
     if (url.pathname === '/api/push/subscribe'   && request.method === 'POST')  return handle_push_subscribe(request, env);
     if (url.pathname === '/api/push/unsubscribe' && request.method === 'POST')  return handle_push_unsubscribe(request, env);
+    if (url.pathname === '/api/tank/snapshot'    && request.method === 'POST')  return handle_snapshot_create(request, env);
+    if (url.pathname.startsWith('/s/') && url.pathname.length > 3 && request.method === 'GET') return handle_snapshot_view(request, env);
     return new Response(APP_HTML, { headers: {'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-cache'} });
   },
   async scheduled(event, env, ctx) {
@@ -2296,6 +2298,54 @@ async function handle_push_unsubscribe(request, env) {
   } catch(e) { return json_r({error:e.message}, 500); }
 }
 
+function esc_s(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+async function handle_snapshot_create(request, env) {
+  var p = await auth_check(request, env);
+  if (!p) return json_r({error:'Unauthorized'}, 401);
+  try {
+    await env.DB.exec('CREATE TABLE IF NOT EXISTS tank_snapshots (code TEXT PRIMARY KEY, user_id TEXT, data TEXT, expires_at TEXT)');
+    var body = await request.json();
+    var code = '';
+    var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    for (var i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    var expires_at = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    await env.DB.prepare('INSERT OR REPLACE INTO tank_snapshots (code,user_id,data,expires_at) VALUES (?,?,?,?)')
+      .bind(code, p.sub, JSON.stringify(body), expires_at).run();
+    return json_r({code:code, url:'/s/'+code});
+  } catch(e) { return json_r({error:'Server error: '+e.message}, 500); }
+}
+async function handle_snapshot_view(request, env) {
+  const url = new URL(request.url);
+  var code = url.pathname.slice(3);
+  if (!code) return new Response('Not found', {status:404});
+  try {
+    await env.DB.exec('CREATE TABLE IF NOT EXISTS tank_snapshots (code TEXT PRIMARY KEY, user_id TEXT, data TEXT, expires_at TEXT)');
+    var row = await env.DB.prepare('SELECT data,expires_at FROM tank_snapshots WHERE code=?').bind(code).first();
+    if (!row) return new Response('<!DOCTYPE html><html><body>Snapshot not found or has expired.</body></html>', {status:404,headers:{'Content-Type':'text/html'}});
+    if (row.expires_at && new Date(row.expires_at) < new Date()) {
+      await env.DB.prepare('DELETE FROM tank_snapshots WHERE code=?').bind(code).run();
+      return new Response('<!DOCTYPE html><html><body>This snapshot has expired.</body></html>', {status:410,headers:{'Content-Type':'text/html'}});
+    }
+    var d = JSON.parse(row.data);
+    var tank = d.tank || {};
+    var stock_rows = (d.stock||[]).map(function(s){ return '<tr><td>'+esc_s(s.name)+'</td><td>'+s.qty+'</td><td>'+esc_s(s.notes||'')+'</td></tr>'; }).join('');
+    var plant_rows = (d.plants||[]).map(function(pl){ return '<tr><td>'+esc_s(pl.name)+'</td><td>'+pl.qty+'</td></tr>'; }).join('');
+    var param_rows = d.water_last ? Object.keys(d.water_last).filter(function(k){ return d.water_last[k]!==null&&d.water_last[k]!==undefined; }).map(function(k){ return '<tr><td>'+esc_s(k)+'</td><td>'+esc_s(String(d.water_last[k]))+'</td></tr>'; }).join('') : '';
+    var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc_s(tank.name||'Tank Snapshot')+'</title>' +
+      '<style>body{font-family:system-ui,sans-serif;max-width:600px;margin:0 auto;padding:16px;color:#1a2535}h1{font-size:20px;color:#0a2342}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #eee}th{background:#f5f8fb;font-weight:600;font-size:12px;color:#666;text-transform:uppercase}h2{font-size:15px;margin:20px 0 6px;color:#0a2342}.sub{font-size:12px;color:#888;margin-bottom:4px}</style>' +
+      '</head><body><h1>&#x1F420; '+esc_s(tank.name||'Tank Snapshot')+'</h1>' +
+      '<div class="sub">'+esc_s((tank.type||'')+(tank.gallons?' · '+tank.gallons+' gal':''))+'</div>' +
+      '<div class="sub">AquaTracker shared snapshot</div>' +
+      (stock_rows ? '<h2>Livestock</h2><table><tr><th>Species</th><th>Qty</th><th>Notes</th></tr>'+stock_rows+'</table>' : '') +
+      (plant_rows ? '<h2>Plants</h2><table><tr><th>Species</th><th>Qty</th></tr>'+plant_rows+'</table>' : '') +
+      (param_rows ? '<h2>Last Water Reading</h2><table><tr><th>Parameter</th><th>Value</th></tr>'+param_rows+'</table>' : '') +
+      '<p style="font-size:12px;color:#aaa;margin-top:32px">Shared via <a href="/">AquaTracker</a></p></body></html>';
+    return new Response(html, {headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'public,max-age=3600'}});
+  } catch(e) { return new Response('Error: '+e.message, {status:500}); }
+}
+
 const APP_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4227,6 +4277,15 @@ async function do_settings() {
       '<button class="btn bg" style="flex:1" onclick="import_data()">&#x2B06; Import JSON</button>' +
     '</div>' +
     '<small style="color:var(--muted);font-size:11px;margin-top:8px;display:block">Export saves all your tanks, equipment, and logs as a file on your device.</small>' +
+    '<div style="font-size:13px;font-weight:600;margin:12px 0 6px">Export Current Tank as CSV</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn bg bs" onclick="export_wlog_csv(at());cm()" style="flex:1">Water Log</button>' +
+      '<button class="btn bg bs" onclick="export_maint_csv(at());cm()" style="flex:1">Maintenance Log</button>' +
+      '<button class="btn bg bs" onclick="export_stock_csv(at());cm()" style="flex:1">Livestock</button>' +
+    '</div>' +
+    '<div style="margin-top:8px">' +
+      '<button class="btn bg" style="width:100%" onclick="cm();share_tank_snap()">&#x1F517; Share Read-Only Tank Snapshot</button>' +
+    '</div>' +
     '<hr style="margin:18px 0 14px;border:none;border-top:1px solid var(--border)">' +
     '<div style="font-weight:600;margin-bottom:10px">Notifications</div>' +
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
@@ -5853,7 +5912,77 @@ function export_wlog_csv(tid) {
   document.body.appendChild(a); a.click();
   document.body.removeChild(a); URL.revokeObjectURL(url);
 }
-var wlog_adv = false;
+function csv_val(v) {
+  if (v === null || v === undefined) return '';
+  var s = String(v);
+  if (s.indexOf(',') !== -1 || s.indexOf('"') !== -1) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function dl_csv(rows, filename) {
+  var blob = new Blob([rows.join(String.fromCharCode(13, 10))], {type:'text/csv'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+function export_maint_csv(tid) {
+  var d = ld();
+  var tank = d.tanks.find(function(t){ return t.id === tid; });
+  var entries = (d.maint_log||[]).filter(function(e){ return e.tank_id === tid; });
+  if (!entries.length) { alert('No maintenance log entries for this tank.'); return; }
+  var tank_map = {}; d.tanks.forEach(function(t){ tank_map[t.id] = t.name; });
+  var sorted = entries.slice().sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  var rows = [['Date','Tank','Task Type','Task Name','Notes','Skipped'].join(',')];
+  sorted.forEach(function(e) {
+    rows.push([csv_val(e.date), csv_val(tank_map[e.tank_id]||''), csv_val(e.task_type||''), csv_val(e.task_name||''), csv_val(e.notes||''), csv_val(e.skipped ? 'Yes' : 'No')].join(','));
+  });
+  var tank_name = tank ? tank.name.replace(/[^a-z0-9_\-]/gi, '_') : 'tank';
+  dl_csv(rows, 'maint_log_' + tank_name + '.csv');
+}
+function export_stock_csv(tid) {
+  var d = ld();
+  var tank = d.tanks.find(function(t){ return t.id === tid; });
+  var entries = (d.stock||[]).filter(function(e){ return e.tank_id === tid; });
+  if (!entries.length) { alert('No livestock entries for this tank.'); return; }
+  var sp_all = get_sp(d);
+  var rows = [['Tank','Species ID','Display Name','Qty','Male','Female','Added Date','Notes'].join(',')];
+  entries.forEach(function(e) {
+    var sp_name = sp_all[e.species_id] ? sp_all[e.species_id].name : e.species_id;
+    rows.push([csv_val(tank ? tank.name : ''), csv_val(sp_name), csv_val(e.display_name||''), csv_val(e.qty||1), csv_val(e.male!==undefined?e.male:''), csv_val(e.female!==undefined?e.female:''), csv_val(e.added_date||''), csv_val(e.notes||'')].join(','));
+  });
+  var tank_name = tank ? tank.name.replace(/[^a-z0-9_\-]/gi, '_') : 'tank';
+  dl_csv(rows, 'stock_' + tank_name + '.csv');
+}
+async function share_tank_snap() {
+  var d = ld(), tid = at();
+  var tank = d.tanks.find(function(t){ return t.id === tid; });
+  if (!tank) return;
+  var lr = last_r(tid);
+  var stock_entries = (d.stock||[]).filter(function(s){ return s.tank_id === tid && !s.preview; });
+  var plant_entries = (d.plants||[]).filter(function(p){ return p.tank_id === tid; });
+  var sp_all = get_sp(d);
+  var stock_snap = stock_entries.map(function(s){ return {name:(sp_all[s.species_id]?sp_all[s.species_id].name:s.species_id), display_name:s.display_name||'', qty:s.qty||1, notes:s.notes||''}; });
+  var plant_snap = plant_entries.map(function(p){ return {name:p.name||p.species||p.id, qty:p.qty||1}; });
+  var water_last = lr ? {date:lr.date, ammonia:lr.ammonia, nitrite:lr.nitrite, nitrate:lr.nitrate, ph:lr.ph} : null;
+  var payload = {tank:{name:tank.name, type:tank.tank_type, gallons:tank.gallons}, stock:stock_snap, plants:plant_snap, water_last:water_last};
+  var tok = localStorage.getItem('aq_token');
+  om('<div class="mtitle">&#x1F517; Share Tank</div><div style="font-size:14px;color:var(--muted);margin-bottom:12px">Creating a shareable link&hellip;</div>');
+  try {
+    var r = await fetch('/api/tank/snapshot', {method:'POST', headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    var res = await r.json();
+    if (res.error) { om('<div class="mtitle">&#x1F517; Share Tank</div><div style="color:var(--danger)">' + res.error + '</div><div class="mact"><button class="btn bg" onclick="cm()">Close</button></div>'); return; }
+    var full_url = location.origin + res.url;
+    om('<div class="mtitle">&#x1F517; Share Tank</div>' +
+      '<div style="font-size:13px;color:var(--muted);margin-bottom:8px">Your shareable link (expires in 30 days):</div>' +
+      '<div style="display:flex;gap:6px;align-items:center">' +
+      '<input id="snap_url" type="text" value="' + full_url + '" readonly style="flex:1;padding:8px;border:1px solid #dde3ea;border-radius:6px;font-size:13px;background:#f8fafc">' +
+      '<button class="btn bp bs" onclick="navigator.clipboard.writeText(document.getElementById(\'snap_url\').value);this.textContent=\'Copied!\'" style="white-space:nowrap">Copy</button></div>' +
+      '<div class="mact"><button class="btn bg" onclick="cm()">Close</button></div>');
+  } catch(e) {
+    om('<div class="mtitle">&#x1F517; Share Tank</div><div style="color:var(--danger)">Failed to create snapshot.</div><div class="mact"><button class="btn bg" onclick="cm()">Close</button></div>');
+  }
+}
 function tog_wlog_adv() {
   wlog_adv = !wlog_adv;
   var wrap = document.getElementById('wlog_ca_mg_wrap');
