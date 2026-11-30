@@ -9435,6 +9435,111 @@ document.querySelectorAll('.tab').forEach(function(btn) {
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 
+// ===== EMERGENCY SOS =====
+var SOS_CARDS = {
+  gasping: {
+    title:'Fish gasping at surface',
+    likely_cause:'Low oxygen or high ammonia/nitrite causing suffocation.',
+    now:['Turn off CO2 immediately if running','Add an airstone or point a powerhead at the surface to increase oxygenation','Do a 25-30% water change with dechlorinated water','Test ammonia, nitrite, and pH right now'],
+    next_24h:['Retest water in 4 hours — if ammonia or nitrite is still elevated, do another 25% change','Reduce feeding to zero for 24 hours','Check all fish for white spots or torn fins (secondary infection from stress)'],
+    log_type:'Ammonia Spike'
+  },
+  ammonia_spike: {
+    title:'Ammonia or nitrite spike',
+    likely_cause:'New tank, dead animal, overfeeding, or filter failure.',
+    now:['Do a 25-50% water change immediately','Add Seachem Prime (or equivalent) to detoxify ammonia for 24-48h','Find and remove any dead fish, uneaten food, or decomposing matter','Increase surface aeration'],
+    next_24h:['Retest in 24 hours — if still elevated, do another 25% change','Cut feeding to once every 2 days','Do not clean filter media for at least 2 weeks — it carries the beneficial bacteria'],
+    log_type:'Ammonia Spike'
+  },
+  ich: {
+    title:'White spots (Ich / White Spot)',
+    likely_cause:'Ichthyophthirius multifiliis parasite — triggered by stress or new fish introduction.',
+    now:['Raise temperature gradually to 28-30°C (82-86°F) if fish tolerate it — speeds up parasite life cycle','Add aquarium salt: 1 tsp per 4 litres (unless you have scaleless fish or sensitive plants)','Dim tank lights to reduce fish stress'],
+    next_24h:['Begin ich medication if no improvement in 24h (follow dosage on package)','Treat for minimum 10 days after last visible spot — parasites are still present in water','Vacuum the substrate thoroughly during water changes — infectious stage lives on the bottom'],
+    log_type:'Ich'
+  },
+  fin_rot: {
+    title:'Fin rot or torn fins',
+    likely_cause:'Bacterial infection, often caused by poor water quality or aggression.',
+    now:['Test water — fin rot almost always follows poor conditions','Do a 25% water change','Remove aggressive tankmates if fighting is suspected','Add aquarium salt to reduce bacterial load: 1 tsp per 4 litres'],
+    next_24h:['Begin antibacterial treatment if fins look white/fuzzy or are receding rapidly','Check for aggression — split aggressive fish if needed','Increase water changes to every 2-3 days during treatment'],
+    log_type:'Fin Rot'
+  },
+  death: {
+    title:'Fish died unexpectedly',
+    likely_cause:'Water quality crash, disease, or internal parasites are the most common causes.',
+    now:['Remove the body immediately — decomposition spikes ammonia fast','Test ammonia, nitrite, and nitrate right now','Do a 25% water change regardless of test results','Check all remaining fish for symptoms: gasping, spots, clamped fins'],
+    next_24h:['Monitor surviving fish closely for 48 hours','If multiple fish are affected, start full disease investigation','Retest water in 24 hours — if ammonia >0 in a cycled tank, something is wrong'],
+    log_type:'Death'
+  },
+  not_eating: {
+    title:'Fish not eating',
+    likely_cause:'Stress, disease, bullying, wrong food, or water quality.',
+    now:['Check water parameters — this is the first cause to rule out','Watch for bullying during feeding — the dominant fish may be scaring others away','Try a different food: live, frozen, or sinking pellets for bottom dwellers'],
+    next_24h:['If still not eating in 48h, check closely for visible disease (spots, lesions, bloating)','Fast all fish for 1 day, then try small amounts of varied food','If a single fish is not eating but others are, isolate and observe'],
+    log_type:'Not Eating'
+  }
+};
+var _sos_key = null;
+function open_sos() {
+  var el = document.getElementById('sos_wiz');
+  el.style.display = 'flex'; sos_step(0, null);
+}
+function close_sos() {
+  document.getElementById('sos_wiz').style.display = 'none';
+}
+function sos_set(bh, fh) {
+  document.getElementById('sos_wiz_body').innerHTML = bh;
+  document.getElementById('sos_wiz_foot').innerHTML = fh;
+}
+function sos_step(step, key) {
+  if (key) _sos_key = key;
+  if (step === 0) {
+    var options = [
+      {key:'gasping',      icon:'&#x1F41F;', label:'Fish gasping at surface'},
+      {key:'ammonia_spike',icon:'&#x26A0;',  label:'Ammonia or nitrite spike'},
+      {key:'ich',          icon:'&#x1F535;', label:'White spots (Ich)'},
+      {key:'fin_rot',      icon:'&#x1F4A5;', label:'Fin rot / torn fins'},
+      {key:'death',        icon:'&#x274C;',  label:'Fish died unexpectedly'},
+      {key:'not_eating',   icon:'&#x1F37D;', label:'Fish not eating'}
+    ];
+    var bh = '<p style="font-size:14px;font-weight:600;margin:0 0 14px">What\'s happening?</p><div style="display:flex;flex-direction:column;gap:8px">';
+    options.forEach(function(o) {
+      bh += '<button class="btn bg" data-k="' + o.key + '" onclick="sos_step(1,this.dataset.k)" style="display:flex;align-items:center;gap:10px;padding:12px 14px;text-align:left;font-size:14px">' +
+            '<span style="font-size:22px;flex-shrink:0">' + o.icon + '</span><span>' + o.label + '</span></button>';
+    });
+    bh += '</div>';
+    sos_set(bh, '<button class="btn bg" style="flex:1" onclick="close_sos()">Cancel</button>');
+  } else if (step === 1) {
+    var lr = last_r(at()), params_txt = '';
+    if (lr) {
+      params_txt = '<div style="background:#f8fafc;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px">' +
+        '<div style="font-weight:600;margin-bottom:4px">Last reading: ' + lr.date + '</div>' +
+        (lr.ammonia!==null&&lr.ammonia!==undefined?'<div>Ammonia: <strong>' + lr.ammonia + ' ppm</strong></div>':'') +
+        (lr.nitrite!==null&&lr.nitrite!==undefined?'<div>Nitrite: <strong>' + lr.nitrite + ' ppm</strong></div>':'') +
+        (lr.ph!==null&&lr.ph!==undefined?'<div>pH: <strong>' + lr.ph + '</strong></div>':'') +
+        '</div>' +
+        '<p style="font-size:13px;margin-bottom:12px">Are these readings still accurate?</p>';
+    } else {
+      params_txt = '<div class="cwarn" style="font-size:13px;margin-bottom:14px">No water readings logged yet. Test your water first if possible.</div>';
+    }
+    sos_set(params_txt, '<button class="btn bd bs" style="flex:1" onclick="sos_step(2,null)">No / Skip</button><button class="btn bp" style="flex:1" onclick="sos_step(2,null)">Yes, proceed</button>');
+  } else if (step === 2) {
+    var card = SOS_CARDS[_sos_key]; if (!card) { close_sos(); return; }
+    var bh = '<div style="font-size:16px;font-weight:700;margin-bottom:8px">' + card.title + '</div>' +
+      '<div style="font-size:13px;color:var(--warn);font-weight:600;margin-bottom:12px">&#x1F4AC; Likely cause: ' + card.likely_cause + '</div>' +
+      '<div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--danger)">Do now:</div>' +
+      '<ol style="margin:0 0 14px;padding-left:20px;font-size:13px">';
+    card.now.forEach(function(s){ bh += '<li style="margin-bottom:6px">' + s + '</li>'; });
+    bh += '</ol><div style="font-size:13px;font-weight:700;margin-bottom:8px">Next 24 hours:</div>' +
+      '<ol style="margin:0 0 14px;padding-left:20px;font-size:13px">';
+    card.next_24h.forEach(function(s){ bh += '<li style="margin-bottom:6px">' + s + '</li>'; });
+    bh += '</ol>';
+    sos_set(bh, '<button class="btn bg bs" style="flex:1" onclick="sos_step(0,null)">&#x2190; Back</button>' +
+      '<button class="btn bp" style="flex:1" data-lt="' + card.log_type + '" onclick="close_sos();switch_tab(\'maint\')">Log this</button>');
+  }
+}
+
 function open_diag_wizard() {
   var el = document.getElementById('diag_wiz');
   el.style.display = 'flex'; diag_step1();
@@ -10263,8 +10368,16 @@ window.addEventListener('DOMContentLoaded', startup);
   <div id="onb_body" style="flex:1;padding:24px 20px;max-width:420px;margin:0 auto;width:100%;box-sizing:border-box"></div>
   <div id="onb_foot" style="padding:12px 16px;border-top:1px solid #eee;display:flex;gap:8px;max-width:420px;margin:0 auto;width:100%;box-sizing:border-box"></div>
 </div>
-</body> -->
-<div id="auth_scr" style="display:flex;position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0a2342 0%,#1a6898 100%);align-items:center;justify-content:center;padding:16px">
+<button id="sos_fab" onclick="open_sos()" style="position:fixed;bottom:calc(env(safe-area-inset-bottom) + 24px);left:20px;z-index:910;background:#e05252;color:#fff;border:none;border-radius:28px;padding:0 18px;height:52px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;gap:8px">&#x26A0; Help</button>
+<div id="sos_wiz" style="display:none;position:fixed;top:0;left:0;bottom:0;width:100%;max-width:400px;background:#fff;box-shadow:4px 0 32px rgba(0,0,0,.18);z-index:920;flex-direction:column">
+  <div style="background:#c0392b;color:#fff;padding:14px 16px;padding-top:calc(env(safe-area-inset-top) + 14px);display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+    <div style="font-size:15px;font-weight:700">&#x26A0; Emergency Help</div>
+    <button onclick="close_sos()" style="background:rgba(255,255,255,.2);border:none;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:8px 12px;border-radius:6px;touch-action:manipulation">&#x2715;</button>
+  </div>
+  <div id="sos_wiz_body" style="flex:1;overflow-y:auto;padding:16px"></div>
+  <div id="sos_wiz_foot" style="padding:12px 16px;border-top:1px solid #eee;display:flex;gap:8px;flex-shrink:0"></div>
+</div>
+</body> style="display:flex;position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0a2342 0%,#1a6898 100%);align-items:center;justify-content:center;padding:16px">
   <div style="background:#fff;border-radius:16px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 16px 48px rgba(0,0,0,.3)">
     <div style="text-align:center;margin-bottom:20px">
       <div style="font-size:48px">&#x1F420;</div>
