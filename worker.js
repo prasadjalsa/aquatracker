@@ -10669,7 +10669,7 @@ window.addEventListener('DOMContentLoaded', startup);
   <div id="sos_wiz_body" style="flex:1;overflow-y:auto;padding:16px"></div>
   <div id="sos_wiz_foot" style="padding:12px 16px;border-top:1px solid #eee;display:flex;gap:8px;flex-shrink:0"></div>
 </div>
-</body> style="display:flex;position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0a2342 0%,#1a6898 100%);align-items:center;justify-content:center;padding:16px">
+<div id="auth_scr" style="display:flex;position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0a2342 0%,#1a6898 100%);align-items:center;justify-content:center;padding:16px">
   <div style="background:#fff;border-radius:16px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 16px 48px rgba(0,0,0,.3)">
     <div style="text-align:center;margin-bottom:20px">
       <div style="font-size:48px">&#x1F420;</div>
