@@ -5747,23 +5747,9 @@ function r_life() {
   }
   h += '</div>';
 
-  // Source Water card
-  var sw_data = (tank_qt||{}).source_water || {};
-  h += '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
-       '<div class="ctitle" style="margin:0">Source Water</div>' +
-       '<button class="btn bp bs" onclick="open_sw_modal()" style="font-size:12px">Edit</button></div>';
-  if (sw_data.type) {
-    h += '<div style="font-size:13px;margin-bottom:8px"><strong>' + esc(sw_data.type) + '</strong></div>';
-    var sw_params = [{k:'ph',l:'pH'},{k:'kh',l:'KH'},{k:'gh',l:'GH'},{k:'tds',l:'TDS (ppm)'}];
-    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px">';
-    sw_params.forEach(function(p) {
-      h += '<div><span style="color:var(--muted)">' + p.l + ':</span> <strong>' + (sw_data[p.k]!=null?sw_data[p.k]:'—') + '</strong></div>';
-    });
-    h += '</div>';
-  } else {
-    h += '<div style="font-size:13px;color:var(--muted)">Not set. Add your tap or RO water profile to enable the blend calculator.</div>';
-  }
-  h += '</div>';
+  // Source Water card — hidden for now
+  // var sw_data = (tank_qt||{}).source_water || {};
+  // h += ... (source water card) ...
 
   el.innerHTML = h;
 }
@@ -9529,22 +9515,9 @@ function r_tools() {
   }
   h += '</div>';
 
-  // === Blend Calculator ===
-  var sw_bc = tank.source_water || {};
-  var lr_bc = last_r(tid);
-  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Water Change Blend Calculator</div>' +
-       '<p style="font-size:13px;color:var(--muted);margin:0 0 12px">Predict how a water change will shift your parameters.</p>' +
-       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
-       '<label style="font-size:13px;font-weight:600;white-space:nowrap">Water change: <span id="blend_pct_lbl">25%</span></label>' +
-       '<input type="range" id="blend_pct" min="10" max="50" step="5" value="25" style="flex:1" oninput="calc_blend()"></div>';
-  if (!sw_bc.type) {
-    h += '<div class="cinfo" style="font-size:13px">Set your source water profile in My Tank &rarr; Source Water to enable this calculator.</div>';
-  } else if (!lr_bc) {
-    h += '<div class="cinfo" style="font-size:13px">Log a water reading first to use the blend calculator.</div>';
-  } else {
-    h += '<div id="blend_out"></div>';
-  }
-  h += '</div>';
+  // === Blend Calculator — hidden for now (linked to Source Water) ===
+  // var sw_bc = tank.source_water || {};
+  // h += ... (blend calculator card) ...
 
   el.innerHTML = h;
   calc_wc(); calc_dose(); calc_gh(); calc_kh(); calc_blend();
