@@ -6779,7 +6779,7 @@ async function r_recs() {
   h += '<div class="card"><div class="ctitle">Per-Species Requirements</div>' +
     '<div class="tw"><table style="font-size:11px"><tr><th>Species</th><th>Level</th><th>Size</th><th>Min Tank</th><th>Temp (' + t_lbl() + ')</th><th>pH</th>' +
     (salt ? '<th>Salinity (ppt)</th><th>Reef Safe</th>' : '<th>GH</th>') +
-    '<th>Bioload</th>' + (salt ? '' : '<th>M:F Ratio</th><th>Breeding</th>') + '<th>Notes</th></tr>';
+    '<th>Bioload</th>' + (salt ? '<th>Breeding</th>' : '<th>M:F Ratio</th><th>Breeding</th>') + '<th>Notes</th></tr>';
   rng.sl.forEach(function(sp) {
     var bl_lbl = sp.bioload <= 1 ? 'VLow' : sp.bioload <= 2 ? 'Low' : sp.bioload <= 3 ? 'Med' : sp.bioload <= 4 ? 'High' : 'VHigh';
     var bl_inv_note = sp.inv ? '<br><span style="font-size:10px;color:var(--muted)">×0.3 inv.</span>' : '';
@@ -6844,6 +6844,24 @@ async function r_recs() {
       }
     }
     } // end !salt breeding block
+    var salt_breed_cell = '';
+    if (salt) {
+      if (sp.breeds) {
+        var sbc_color = sp.breeds === 'Easy' ? 'var(--ok)' : sp.breeds === 'Moderate' ? 'var(--warn)' : 'var(--muted)';
+        salt_breed_cell = '<span style="color:' + sbc_color + ';font-weight:700;font-size:12px">' + sp.breeds + '</span>';
+        if (sp.breed_note) {
+          var sbn = sp.breed_note.length > 45 ? sp.breed_note.slice(0, 45) + '…' : sp.breed_note;
+          salt_breed_cell += '<br><span style="font-size:11px;color:var(--muted)" title="' + esc(sp.breed_note) + '">' + esc(sbn) + '</span>';
+        }
+        if (sp.fry_fate) {
+          var sff_color = sp.fry_fate === 'guarded' ? 'var(--ok)' : sp.fry_fate === 'hidden' ? 'var(--warn)' : 'var(--danger)';
+          var sff_lbl = sp.fry_fate === 'guarded' ? '&#x1F6E1; Parents guard fry' : sp.fry_fate === 'hidden' ? '&#x1F33F; Fry hide' : '&#x26A0; Fry eaten';
+          salt_breed_cell += '<br><span style="font-size:11px;color:' + sff_color + '">' + sff_lbl + '</span>';
+        }
+      } else {
+        salt_breed_cell = '<span style="color:var(--muted);font-size:11px">Not available</span>';
+      }
+    }
     var sp_note_short = sp.note ? (sp.note.length > 38 ? sp.note.slice(0, 38) + '…' : sp.note) : '';
     h += '<tr><td><strong>' + esc(sp.name) + '</strong></td>' +
          '<td style="color:' + lvl_color + ';font-weight:700">' + (sp.level || 'Beginner') + '</td>' +
@@ -6854,7 +6872,7 @@ async function r_recs() {
          (salt ? '<td style="white-space:nowrap">' + sp.gmin + '–' + sp.gmax + '</td><td>' + reef_safe_cell + '</td>'
                : '<td style="white-space:nowrap">' + sp.gmin + '-' + sp.gmax + '</td>') +
          '<td style="white-space:nowrap">' + bl_lbl + bl_inv_note + cuc_note + '</td>' +
-         (salt ? '' : '<td style="white-space:nowrap">' + ratio_cell + '</td><td>' + breed_cell + '</td>') +
+         (salt ? '<td>' + salt_breed_cell + '</td>' : '<td style="white-space:nowrap">' + ratio_cell + '</td><td>' + breed_cell + '</td>') +
          '<td style="color:var(--muted)" title="' + esc(sp.note) + '">' + esc(sp_note_short) + '</td></tr>';
   });
   h += '</table></div></div>';
