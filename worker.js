@@ -8835,93 +8835,6 @@ function r_tools() {
     return out;
   }
 
-  // === Glossary ===
-  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Glossary</div>' +
-       '<input type="text" placeholder="Search terms..." oninput="filter_glossary(this.value)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #dde3ea;border-radius:6px;font-size:13px;margin-bottom:10px">';
-  var gloss_keys = Object.keys(GLOSSARY).sort(function(a,b){ return GLOSSARY[a].term.localeCompare(GLOSSARY[b].term); });
-  gloss_keys.forEach(function(key) {
-    var g = GLOSSARY[key];
-    h += '<div class="gloss_row" data-terms="' + esc((g.term + ' ' + g.def + ' ' + key).toLowerCase()) + '" style="padding:8px 0;border-top:1px solid #f0f4f8">' +
-         '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
-         '<span style="font-weight:600;font-size:13px">' + esc(g.term) + '</span>' +
-         (g.range ? '<span style="font-size:11px;background:#e8f4fb;color:var(--deep);border-radius:10px;padding:1px 8px;white-space:nowrap;flex-shrink:0">' + esc(g.range) + '</span>' : '') +
-         '</div>' +
-         '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + esc(g.def) + '</div>' +
-         '</div>';
-  });
-  h += '</div>';
-
-  // === Expenses ===
-  var curr = get_pref().currency || '₹';
-  var exp_entries = [];
-  d.stock.forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Stock', date:e.added_date||'', cost:parseFloat(e.cost)||0}); });
-  d.equip.forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Equipment', date:'', cost:parseFloat(e.cost)||0}); });
-  d.treatment_log.forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Treatments', date:e.date||'', cost:parseFloat(e.cost)||0}); });
-  (d.maint_log||[]).forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Maintenance', date:e.date||'', cost:parseFloat(e.cost)||0}); });
-  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Expenses</div>';
-  if (!exp_entries.length) {
-    h += '<div class="cinfo" style="font-size:13px">No costs logged yet. Add a cost when marking tasks done, logging treatments, or adding equipment and livestock.</div>';
-  } else {
-    var exp_total = exp_entries.reduce(function(s,e){ return s + e.cost; }, 0);
-    h += '<div style="font-size:22px;font-weight:700;margin-bottom:12px">' + curr + exp_total.toFixed(0) + ' <span style="font-size:13px;font-weight:400;color:var(--muted)">total (this tank)</span></div>';
-    var exp_cats = {};
-    exp_entries.forEach(function(e){ exp_cats[e.cat] = (exp_cats[e.cat]||0) + e.cost; });
-    var exp_colors = {Stock:'#4db8d4', Equipment:'#6b7280', Treatments:'#e05252', Maintenance:'#3ab87a'};
-    Object.keys(exp_cats).forEach(function(cat){
-      var pct = Math.round(exp_cats[cat] / exp_total * 100);
-      h += '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">' +
-           '<span>' + cat + '</span><span style="font-weight:600">' + curr + exp_cats[cat].toFixed(0) + ' (' + pct + '%)</span></div>' +
-           '<div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;background:' + (exp_colors[cat]||'var(--accent)') + ';border-radius:3px;width:' + pct + '%;"></div></div></div>';
-    });
-    // 6-month bar chart
-    var now_d = new Date();
-    var exp_months = [];
-    for (var mi = 5; mi >= 0; mi--) {
-      var md = new Date(now_d.getFullYear(), now_d.getMonth() - mi, 1);
-      var ym = md.getFullYear() + '-' + (md.getMonth()+1 < 10 ? '0' : '') + (md.getMonth()+1);
-      var mo_lbl = md.toLocaleString('default', {month:'short'});
-      var mo_amt = exp_entries.filter(function(e){ return e.date && e.date.substring(0,7)===ym; }).reduce(function(s,e){ return s+e.cost; }, 0);
-      exp_months.push({ym:ym, lbl:mo_lbl, amt:mo_amt});
-    }
-    var max_mo_amt = Math.max.apply(null, exp_months.map(function(m){ return m.amt; })) || 1;
-    var best_mo = exp_months.reduce(function(a,b){ return b.amt > a.amt ? b : a; }, {amt:0, lbl:''});
-    h += '<div style="margin-top:14px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Last 6 months</div>';
-    h += '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:end;height:64px">';
-    exp_months.forEach(function(m){
-      var bar_h = max_mo_amt > 0 ? Math.max(4, Math.round(m.amt / max_mo_amt * 56)) : 4;
-      var is_best = m.ym === best_mo.ym && best_mo.amt > 0;
-      h += '<div style="display:flex;flex-direction:column;align-items:center;gap:1px">' +
-           '<div style="font-size:9px;text-align:center;color:' + (is_best ? 'var(--accent)' : 'var(--muted)') + ';font-weight:' + (is_best ? '700' : '400') + '">' + (m.amt > 0 ? curr + Math.round(m.amt) : '') + '</div>' +
-           '<div style="width:80%;background:' + (is_best ? 'var(--accent)' : '#c4d4e0') + ';border-radius:2px 2px 0 0;height:' + bar_h + 'px;min-width:8px"></div>' +
-           '</div>';
-    });
-    h += '</div>';
-    h += '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:2px">';
-    exp_months.forEach(function(m){
-      h += '<div style="font-size:9px;color:var(--muted);text-align:center">' + m.lbl + '</div>';
-    });
-    h += '</div>';
-    if (best_mo.amt > 0) h += '<div style="margin-top:8px;font-size:12px;color:var(--muted)">Most expensive month: <strong>' + best_mo.lbl + '</strong> (' + curr + best_mo.amt.toFixed(0) + ')</div>';
-  }
-  h += '</div>';
-
-  // === Blend Calculator ===
-  var sw_bc = tank.source_water || {};
-  var lr_bc = last_r(tid);
-  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Water Change Blend Calculator</div>' +
-       '<p style="font-size:13px;color:var(--muted);margin:0 0 12px">Predict how a water change will shift your parameters.</p>' +
-       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
-       '<label style="font-size:13px;font-weight:600;white-space:nowrap">Water change: <span id="blend_pct_lbl">25%</span></label>' +
-       '<input type="range" id="blend_pct" min="10" max="50" step="5" value="25" style="flex:1" oninput="calc_blend()"></div>';
-  if (!sw_bc.type) {
-    h += '<div class="cinfo" style="font-size:13px">Set your source water profile in My Tank &rarr; Source Water to enable this calculator.</div>';
-  } else if (!lr_bc) {
-    h += '<div class="cinfo" style="font-size:13px">Log a water reading first to use the blend calculator.</div>';
-  } else {
-    h += '<div id="blend_out"></div>';
-  }
-  h += '</div>';
-
   // === Marine Test Kit Card (shown instead of BIONIX for saltwater) ===
   if (salt) {
     h += '<div class="card">';
@@ -9544,6 +9457,93 @@ function r_tools() {
          '<div><div style="font-size:13px;font-weight:500">' + t[1] + '</div>' +
          '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + t[2] + '</div></div></div>';
   });
+  h += '</div>';
+
+  // === Glossary ===
+  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Glossary</div>' +
+       '<input type="text" placeholder="Search terms..." oninput="filter_glossary(this.value)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #dde3ea;border-radius:6px;font-size:13px;margin-bottom:10px">';
+  var gloss_keys = Object.keys(GLOSSARY).sort(function(a,b){ return GLOSSARY[a].term.localeCompare(GLOSSARY[b].term); });
+  gloss_keys.forEach(function(key) {
+    var g = GLOSSARY[key];
+    h += '<div class="gloss_row" data-terms="' + esc((g.term + ' ' + g.def + ' ' + key).toLowerCase()) + '" style="padding:8px 0;border-top:1px solid #f0f4f8">' +
+         '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
+         '<span style="font-weight:600;font-size:13px">' + esc(g.term) + '</span>' +
+         (g.range ? '<span style="font-size:11px;background:#e8f4fb;color:var(--deep);border-radius:10px;padding:1px 8px;white-space:nowrap;flex-shrink:0">' + esc(g.range) + '</span>' : '') +
+         '</div>' +
+         '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + esc(g.def) + '</div>' +
+         '</div>';
+  });
+  h += '</div>';
+
+  // === Expenses ===
+  var curr = get_pref().currency || '₹';
+  var exp_entries = [];
+  d.stock.forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Stock', date:e.added_date||'', cost:parseFloat(e.cost)||0}); });
+  d.equip.forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Equipment', date:'', cost:parseFloat(e.cost)||0}); });
+  d.treatment_log.forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Treatments', date:e.date||'', cost:parseFloat(e.cost)||0}); });
+  (d.maint_log||[]).forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Maintenance', date:e.date||'', cost:parseFloat(e.cost)||0}); });
+  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Expenses</div>';
+  if (!exp_entries.length) {
+    h += '<div class="cinfo" style="font-size:13px">No costs logged yet. Add a cost when marking tasks done, logging treatments, or adding equipment and livestock.</div>';
+  } else {
+    var exp_total = exp_entries.reduce(function(s,e){ return s + e.cost; }, 0);
+    h += '<div style="font-size:22px;font-weight:700;margin-bottom:12px">' + curr + exp_total.toFixed(0) + ' <span style="font-size:13px;font-weight:400;color:var(--muted)">total (this tank)</span></div>';
+    var exp_cats = {};
+    exp_entries.forEach(function(e){ exp_cats[e.cat] = (exp_cats[e.cat]||0) + e.cost; });
+    var exp_colors = {Stock:'#4db8d4', Equipment:'#6b7280', Treatments:'#e05252', Maintenance:'#3ab87a'};
+    Object.keys(exp_cats).forEach(function(cat){
+      var pct = Math.round(exp_cats[cat] / exp_total * 100);
+      h += '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">' +
+           '<span>' + cat + '</span><span style="font-weight:600">' + curr + exp_cats[cat].toFixed(0) + ' (' + pct + '%)</span></div>' +
+           '<div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;background:' + (exp_colors[cat]||'var(--accent)') + ';border-radius:3px;width:' + pct + '%;"></div></div></div>';
+    });
+    // 6-month bar chart
+    var now_d = new Date();
+    var exp_months = [];
+    for (var mi = 5; mi >= 0; mi--) {
+      var md = new Date(now_d.getFullYear(), now_d.getMonth() - mi, 1);
+      var ym = md.getFullYear() + '-' + (md.getMonth()+1 < 10 ? '0' : '') + (md.getMonth()+1);
+      var mo_lbl = md.toLocaleString('default', {month:'short'});
+      var mo_amt = exp_entries.filter(function(e){ return e.date && e.date.substring(0,7)===ym; }).reduce(function(s,e){ return s+e.cost; }, 0);
+      exp_months.push({ym:ym, lbl:mo_lbl, amt:mo_amt});
+    }
+    var max_mo_amt = Math.max.apply(null, exp_months.map(function(m){ return m.amt; })) || 1;
+    var best_mo = exp_months.reduce(function(a,b){ return b.amt > a.amt ? b : a; }, {amt:0, lbl:''});
+    h += '<div style="margin-top:14px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Last 6 months</div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:end;height:64px">';
+    exp_months.forEach(function(m){
+      var bar_h = max_mo_amt > 0 ? Math.max(4, Math.round(m.amt / max_mo_amt * 56)) : 4;
+      var is_best = m.ym === best_mo.ym && best_mo.amt > 0;
+      h += '<div style="display:flex;flex-direction:column;align-items:center;gap:1px">' +
+           '<div style="font-size:9px;text-align:center;color:' + (is_best ? 'var(--accent)' : 'var(--muted)') + ';font-weight:' + (is_best ? '700' : '400') + '">' + (m.amt > 0 ? curr + Math.round(m.amt) : '') + '</div>' +
+           '<div style="width:80%;background:' + (is_best ? 'var(--accent)' : '#c4d4e0') + ';border-radius:2px 2px 0 0;height:' + bar_h + 'px;min-width:8px"></div>' +
+           '</div>';
+    });
+    h += '</div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:2px">';
+    exp_months.forEach(function(m){
+      h += '<div style="font-size:9px;color:var(--muted);text-align:center">' + m.lbl + '</div>';
+    });
+    h += '</div>';
+    if (best_mo.amt > 0) h += '<div style="margin-top:8px;font-size:12px;color:var(--muted)">Most expensive month: <strong>' + best_mo.lbl + '</strong> (' + curr + best_mo.amt.toFixed(0) + ')</div>';
+  }
+  h += '</div>';
+
+  // === Blend Calculator ===
+  var sw_bc = tank.source_water || {};
+  var lr_bc = last_r(tid);
+  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Water Change Blend Calculator</div>' +
+       '<p style="font-size:13px;color:var(--muted);margin:0 0 12px">Predict how a water change will shift your parameters.</p>' +
+       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
+       '<label style="font-size:13px;font-weight:600;white-space:nowrap">Water change: <span id="blend_pct_lbl">25%</span></label>' +
+       '<input type="range" id="blend_pct" min="10" max="50" step="5" value="25" style="flex:1" oninput="calc_blend()"></div>';
+  if (!sw_bc.type) {
+    h += '<div class="cinfo" style="font-size:13px">Set your source water profile in My Tank &rarr; Source Water to enable this calculator.</div>';
+  } else if (!lr_bc) {
+    h += '<div class="cinfo" style="font-size:13px">Log a water reading first to use the blend calculator.</div>';
+  } else {
+    h += '<div id="blend_out"></div>';
+  }
   h += '</div>';
 
   el.innerHTML = h;
