@@ -2698,9 +2698,11 @@ function del_tank(id) {
 }
 
 // ===== TREATMENT LOG =====
-function add_treatment_log(tid, date, disease, medication, dosage, duration_days, status, notes) {
+function add_treatment_log(tid, date, disease, medication, dosage, duration_days, status, notes, cost) {
   var d = ld();
-  d.treatment_log.push({id:gid(), tank_id:tid, date:date, disease:disease||'', medication:medication||'', dosage:dosage||'', duration_days:parseInt(duration_days)||0, status:status||'Active', notes:notes||''});
+  var entry = {id:gid(), tank_id:tid, date:date, disease:disease||'', medication:medication||'', dosage:dosage||'', duration_days:parseInt(duration_days)||0, status:status||'Active', notes:notes||''};
+  if (cost) entry.cost = parseFloat(cost) || 0;
+  d.treatment_log.push(entry);
   sv(d);
 }
 function del_treatment_log(id) {
@@ -2721,12 +2723,13 @@ function open_treat_modal(tid, disease_name) {
     fg('Duration (days)', '<input type="number" name="duration_days" min="1" placeholder="e.g. 7">') +
     fg('Status', '<select name="status"><option>Active</option><option>Resolved</option><option>Ongoing</option><option>Worsened</option></select>') +
     fg('Notes', '<input type="text" name="notes" placeholder="Optional — observations, outcome">') +
+    fgh('Cost (' + (get_pref().currency || '₹') + ') <span style="font-weight:400;color:var(--muted)">(optional)</span>', '<input type="number" name="cost" min="0" step="0.01" placeholder="0.00">') +
     '<div class="mact"><button type="button" class="btn bg" onclick="cm()">Cancel</button>' +
     '<button type="submit" class="btn bp">Save</button></div></form>');
 }
 function sub_save_treatment(e) {
   e.preventDefault(); var f = e.target;
-  add_treatment_log(f.tid.value, f.date.value, f.disease.value, f.medication.value, f.dosage.value, f.duration_days.value, f.status.value, f.notes.value);
+  add_treatment_log(f.tid.value, f.date.value, f.disease.value, f.medication.value, f.dosage.value, f.duration_days.value, f.status.value, f.notes.value, f.cost ? f.cost.value : '');
   cm(); r_wlog();
 }
 
@@ -2843,15 +2846,19 @@ function dismiss_setup(tid) {
 }
 
 // ===== EQUIPMENT =====
-function add_equip(tid, type, name, brand, notes, config) {
+function add_equip(tid, type, name, brand, notes, config, cost) {
   var d = ld();
-  d.equip.push({id:gid(), tank_id:tid, type:type, name:name, brand:brand||'', notes:notes||'', config:config||{}});
+  var entry = {id:gid(), tank_id:tid, type:type, name:name, brand:brand||'', notes:notes||'', config:config||{}};
+  if (cost) entry.cost = parseFloat(cost) || 0;
+  d.equip.push(entry);
   sv(d);
 }
-function upd_equip(id, type, name, brand, notes, config) {
+function upd_equip(id, type, name, brand, notes, config, cost) {
   var d = ld();
   d.equip = d.equip.map(function(e) {
-    return e.id === id ? Object.assign({}, e, {type:type, name:name, brand:brand||'', notes:notes||'', config:config||{}}) : e;
+    var upd = {type:type, name:name, brand:brand||'', notes:notes||'', config:config||{}};
+    if (cost) upd.cost = parseFloat(cost) || 0;
+    return e.id === id ? Object.assign({}, e, upd) : e;
   });
   sv(d);
 }
@@ -2942,11 +2949,12 @@ function sub_edit_plant(e) {
 }
 
 // ===== LIVESTOCK =====
-function add_stock(tid, sid, dname, qty, added, notes, male, female) {
+function add_stock(tid, sid, dname, qty, added, notes, male, female, cost) {
   var d = ld();
   var entry = {id:gid(), tank_id:tid, species_id:sid, display_name:dname||(get_sp(d)[sid]?get_sp(d)[sid].name:sid), qty:parseInt(qty)||1, added_date:added, notes:notes||''};
   if (male !== undefined && male !== '') entry.male = parseInt(male) || 0;
   if (female !== undefined && female !== '') entry.female = parseInt(female) || 0;
+  if (cost) entry.cost = parseFloat(cost) || 0;
   d.stock.push(entry); sv(d);
 }
 function del_stock(id) {
@@ -2969,6 +2977,7 @@ function do_edit_stock(id) {
     gender_row +
     '<div id="gender_qty_warn" style="display:none;background:#fde0e0;border-radius:5px;padding:6px 10px;font-size:12px;color:#a01818;margin-bottom:6px"></div>' +
     fg('Notes', '<input type="text" name="notes" value="' + esc(s.notes) + '">') +
+    fgh('Cost (' + (get_pref().currency || '₹') + ') <span style="font-weight:400;color:var(--muted)">(optional)</span>', '<input type="number" name="cost" min="0" step="0.01" value="' + (s.cost || '') + '" placeholder="0.00">') +
     '<div class="mact"><button type="button" class="btn bg" onclick="cm()">Cancel</button><button type="submit" class="btn bp">Save</button></div>' +
     '</form>');
 }
@@ -2986,6 +2995,7 @@ function sub_edit_stock(e) {
     var upd = {qty:qty, display_name:f.dname.value||s.display_name, notes:f.notes.value};
     if (f.male && f.male.value !== '') upd.male = m;
     if (f.female && f.female.value !== '') upd.female = fm;
+    if (f.cost && f.cost.value) upd.cost = parseFloat(f.cost.value) || 0;
     return Object.assign({}, s, upd);
   });
   sv(d); cm(); r_life(); r_dash();
@@ -3770,6 +3780,8 @@ function mark_done_prompt(id) {
     extra +
     '<div class="fg"><label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">Note <span style="font-weight:400;color:var(--muted)">(optional)</span></label>' +
     '<input type="text" id="mlog_note" placeholder="e.g. dosed Prime, used RO mix" style="width:100%;box-sizing:border-box"></div>' +
+    '<div class="fg"><label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">Cost (' + (get_pref().currency || '₹') + ') <span style="font-weight:400;color:var(--muted)">(optional)</span></label>' +
+    '<input type="number" id="mlog_cost" min="0" step="0.01" placeholder="0.00" style="width:100%;box-sizing:border-box"></div>' +
     '<div class="mact"><button class="btn bg" onclick="cm()">Cancel</button>' +
     '<button class="btn bg" style="color:var(--warn);border-color:var(--warn)" data-id="' + id + '" onclick="confirm_skip_task(this.dataset.id)">Skip</button>' +
     '<button class="btn bp" data-id="' + id + '" onclick="confirm_mark_done(this.dataset.id)">Mark Done</button></div>');
@@ -3780,6 +3792,7 @@ function confirm_mark_done(id) {
   var note_el = document.getElementById('mlog_note');
   var vol_el  = document.getElementById('mlog_vol');
   var det_el  = document.getElementById('mlog_detail');
+  var cost_el = document.getElementById('mlog_cost');
   var done_date = (date_el && date_el.value) ? date_el.value : today_str();
   var parts = [];
   if (vol_el  && vol_el.value)  parts.push(vol_el.value + ' ' + (get_pref().vol === 'L' ? 'L' : 'gal') + ' changed');
@@ -3792,7 +3805,9 @@ function confirm_mark_done(id) {
     return t.id === id ? Object.assign({}, t, {last_done:done_date, next_due: t.dow && t.dow.length ? next_due_dow(done_date, t.dow) : next_due(done_date, t.freq), snooze_fire_at: null}) : t;
   });
   if (!Array.isArray(d.maint_log)) d.maint_log = [];
-  d.maint_log.push({id:gid(), tank_id:task.tank_id, task_id:id, task_name:task.name, task_type:task.type, date:done_date, notes:full_note});
+  var ml_entry = {id:gid(), tank_id:task.tank_id, task_id:id, task_name:task.name, task_type:task.type, date:done_date, notes:full_note};
+  if (cost_el && cost_el.value) ml_entry.cost = parseFloat(cost_el.value) || 0;
+  d.maint_log.push(ml_entry);
   sv(d); cm(); r_maint();
 }
 function confirm_skip_task(id) {
@@ -4269,6 +4284,7 @@ async function do_settings() {
       '<option value="gal"' + (p.vol === 'gal' ? ' selected' : '') + '>Gallons (gal)</option>' +
       '<option value="L"' + (p.vol === 'L' ? ' selected' : '') + '>Litres (L)</option>' +
       '</select>') +
+    fg('Currency symbol', '<input type="text" id="pref_currency" value="' + esc(p.currency || '₹') + '" style="width:60px" placeholder="₹">') +
     '<div class="mact"><button class="btn bg" onclick="cm()">Cancel</button><button class="btn bp" onclick="sub_pref()">Save</button></div>' +
     '<hr style="margin:18px 0 14px;border:none;border-top:1px solid var(--border)">' +
     '<div style="font-weight:600;margin-bottom:10px">Data Backup</div>' +
@@ -4302,6 +4318,7 @@ function sub_pref() {
   var p = get_pref();
   p.temp = document.getElementById('pref_temp').value;
   p.vol  = document.getElementById('pref_vol').value;
+  p.currency = document.getElementById('pref_currency').value || '₹';
   p.tz_offset = new Date().getTimezoneOffset();
   sv_pref(p);
   cm(); init();
@@ -7759,6 +7776,7 @@ function do_add_equip() {
     fg('Brand', '<input type="text" name="brand" placeholder="e.g. Fluval">') +
     fg('Notes', '<input type="text" name="notes" placeholder="Optional">') +
     '</div>' +
+    fgh('Cost (' + (get_pref().currency || '₹') + ') <span style="font-weight:400;color:var(--muted)">(optional)</span>', '<input type="number" name="cost" min="0" step="0.01" placeholder="0.00">') +
     build_equip_cfg_html(type_list[0], {}) +
     '<div class="mact"><button type="button" class="btn bg" onclick="cm()">Cancel</button><button type="submit" class="btn bp">Add</button></div>' +
     '</form>');
@@ -7770,7 +7788,7 @@ function sub_add_equip(e) {
     cfg.co2_used_g = 0;
     cfg.co2_last_cfg_date = cfg.co2_refill_date || today_str();
   }
-  add_equip(at(), f.type.value, f.name.value, f.brand.value, f.notes.value, cfg);
+  add_equip(at(), f.type.value, f.name.value, f.brand.value, f.notes.value, cfg, f.cost ? f.cost.value : '');
   cm(); r_life();
 }
 
@@ -7799,7 +7817,7 @@ function sub_edit_equip(e) {
       new_cfg.co2_last_cfg_date = today;
     }
   }
-  upd_equip(f.dataset.id, f.type.value, f.name.value, f.brand.value, f.notes.value, new_cfg);
+  upd_equip(f.dataset.id, f.type.value, f.name.value, f.brand.value, f.notes.value, new_cfg, f.cost ? f.cost.value : '');
   cm(); r_life();
 }
 function do_edit_equip(eid) {
@@ -7815,6 +7833,7 @@ function do_edit_equip(eid) {
     fg('Brand', '<input type="text" name="brand" value="' + esc(eq.brand) + '">') +
     fg('Notes', '<input type="text" name="notes" value="' + esc(eq.notes) + '">') +
     '</div>' +
+    fgh('Cost (' + (get_pref().currency || '₹') + ') <span style="font-weight:400;color:var(--muted)">(optional)</span>', '<input type="number" name="cost" min="0" step="0.01" value="' + (eq.cost || '') + '" placeholder="0.00">') +
     build_equip_cfg_html(eq.type, eq.config) +
     '<div class="mact"><button type="button" class="btn bg" onclick="cm()">Cancel</button><button type="submit" class="btn bp">Save</button></div>' +
     '</form>');
@@ -8233,6 +8252,8 @@ function do_add_stock() {
     fg('Notes', '<input type="text" name="notes" placeholder="Optional">') +
     '<div style="background:#fef3d5;border-radius:6px;padding:8px 10px;font-size:12px;color:#8a5a00;margin:10px 0"><strong>&#x1F41F; Acclimation:</strong> Float the sealed bag in your tank for 15-20 min to equalise temperature. Then add a small cup of tank water to the bag every 5 minutes for 30 minutes. Net the fish out — do not pour store water into your tank.</div>' +
     '<div style="background:#e8f4fb;border-radius:6px;padding:8px 10px;font-size:12px;color:#1a5a7a;margin-bottom:10px"><strong>&#x1F4A1; Quarantine tip:</strong> Ideally quarantine new fish in a separate tank for 2-4 weeks before adding to your main tank. This prevents disease from spreading to existing livestock.</div>' +
+    fg('Notes', '<input type="text" name="notes" placeholder="Optional">') +
+    fgh('Cost (' + (get_pref().currency || '₹') + ') <span style="font-weight:400;color:var(--muted)">(optional)</span>', '<input type="number" name="cost" min="0" step="0.01" placeholder="0.00">') +
     '<div class="mact"><button type="button" class="btn bg" onclick="cm()">Cancel</button><button type="submit" class="btn bp">Add</button></div>' +
     '</form>');
   var sel_el = document.querySelector('#mb select[name=sid]');
@@ -8248,7 +8269,7 @@ function sub_add_stock(e) {
     add_custom_sp(sid, cname, f.csp_type.value, f.csp_tmin.value, f.csp_tmax.value,
       f.csp_pmin.value, f.csp_pmax.value, f.csp_gmin.value, f.csp_gmax.value,
       f.csp_size.value, f.csp_mingal.value, f.csp_bioload.value, f.csp_level.value, '', f.csp_zone.value, f.csp_activity.value);
-    add_stock(at(), sid, cname, f.qty.value, f.added.value, f.notes.value);
+    add_stock(at(), sid, cname, f.qty.value, f.added.value, f.notes.value, '', '', f.cost ? f.cost.value : '');
   } else {
     var m = f.male ? (parseInt(f.male.value) || 0) : 0;
     var fm = f.female ? (parseInt(f.female.value) || 0) : 0;
@@ -8257,7 +8278,7 @@ function sub_add_stock(e) {
       alert(m + 'M + ' + fm + 'F = ' + (m+fm) + ', but Quantity is ' + qty + '. Please make them match.');
       return;
     }
-    add_stock(at(), sid, f.dname.value, qty, f.added.value, f.notes.value, f.male ? f.male.value : '', f.female ? f.female.value : '');
+    add_stock(at(), sid, f.dname.value, qty, f.added.value, f.notes.value, f.male ? f.male.value : '', f.female ? f.female.value : '', f.cost ? f.cost.value : '');
   }
   cm(); r_life();
 }
@@ -8706,6 +8727,60 @@ function r_tools() {
          '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + esc(g.def) + '</div>' +
          '</div>';
   });
+  h += '</div>';
+
+  // === Expenses ===
+  var curr = get_pref().currency || '₹';
+  var exp_entries = [];
+  d.stock.forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Stock', date:e.added_date||'', cost:parseFloat(e.cost)||0}); });
+  d.equip.forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Equipment', date:'', cost:parseFloat(e.cost)||0}); });
+  d.treatment_log.forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Treatments', date:e.date||'', cost:parseFloat(e.cost)||0}); });
+  (d.maint_log||[]).forEach(function(e){ if (e.tank_id===tid && e.cost) exp_entries.push({cat:'Maintenance', date:e.date||'', cost:parseFloat(e.cost)||0}); });
+  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Expenses</div>';
+  if (!exp_entries.length) {
+    h += '<div class="cinfo" style="font-size:13px">No costs logged yet. Add a cost when marking tasks done, logging treatments, or adding equipment and livestock.</div>';
+  } else {
+    var exp_total = exp_entries.reduce(function(s,e){ return s + e.cost; }, 0);
+    h += '<div style="font-size:22px;font-weight:700;margin-bottom:12px">' + curr + exp_total.toFixed(0) + ' <span style="font-size:13px;font-weight:400;color:var(--muted)">total (this tank)</span></div>';
+    var exp_cats = {};
+    exp_entries.forEach(function(e){ exp_cats[e.cat] = (exp_cats[e.cat]||0) + e.cost; });
+    var exp_colors = {Stock:'#4db8d4', Equipment:'#6b7280', Treatments:'#e05252', Maintenance:'#3ab87a'};
+    Object.keys(exp_cats).forEach(function(cat){
+      var pct = Math.round(exp_cats[cat] / exp_total * 100);
+      h += '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">' +
+           '<span>' + cat + '</span><span style="font-weight:600">' + curr + exp_cats[cat].toFixed(0) + ' (' + pct + '%)</span></div>' +
+           '<div style="height:6px;background:#eee;border-radius:3px"><div style="height:6px;background:' + (exp_colors[cat]||'var(--accent)') + ';border-radius:3px;width:' + pct + '%;"></div></div></div>';
+    });
+    // 6-month bar chart
+    var now_d = new Date();
+    var exp_months = [];
+    for (var mi = 5; mi >= 0; mi--) {
+      var md = new Date(now_d.getFullYear(), now_d.getMonth() - mi, 1);
+      var ym = md.getFullYear() + '-' + (md.getMonth()+1 < 10 ? '0' : '') + (md.getMonth()+1);
+      var mo_lbl = md.toLocaleString('default', {month:'short'});
+      var mo_amt = exp_entries.filter(function(e){ return e.date && e.date.substring(0,7)===ym; }).reduce(function(s,e){ return s+e.cost; }, 0);
+      exp_months.push({ym:ym, lbl:mo_lbl, amt:mo_amt});
+    }
+    var max_mo_amt = Math.max.apply(null, exp_months.map(function(m){ return m.amt; })) || 1;
+    var best_mo = exp_months.reduce(function(a,b){ return b.amt > a.amt ? b : a; }, {amt:0, lbl:''});
+    h += '<div style="margin-top:14px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Last 6 months</div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:end;height:64px">';
+    exp_months.forEach(function(m){
+      var bar_h = max_mo_amt > 0 ? Math.max(4, Math.round(m.amt / max_mo_amt * 56)) : 4;
+      var is_best = m.ym === best_mo.ym && best_mo.amt > 0;
+      h += '<div style="display:flex;flex-direction:column;align-items:center;gap:1px">' +
+           '<div style="font-size:9px;text-align:center;color:' + (is_best ? 'var(--accent)' : 'var(--muted)') + ';font-weight:' + (is_best ? '700' : '400') + '">' + (m.amt > 0 ? curr + Math.round(m.amt) : '') + '</div>' +
+           '<div style="width:80%;background:' + (is_best ? 'var(--accent)' : '#c4d4e0') + ';border-radius:2px 2px 0 0;height:' + bar_h + 'px;min-width:8px"></div>' +
+           '</div>';
+    });
+    h += '</div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:2px">';
+    exp_months.forEach(function(m){
+      h += '<div style="font-size:9px;color:var(--muted);text-align:center">' + m.lbl + '</div>';
+    });
+    h += '</div>';
+    if (best_mo.amt > 0) h += '<div style="margin-top:8px;font-size:12px;color:var(--muted)">Most expensive month: <strong>' + best_mo.lbl + '</strong> (' + curr + best_mo.amt.toFixed(0) + ')</div>';
+  }
   h += '</div>';
 
   // === Blend Calculator ===
