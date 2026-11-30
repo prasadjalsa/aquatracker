@@ -8793,6 +8793,22 @@ function r_howto() {
 
   h += '</div>'; // close card
 
+  // === Glossary ===
+  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Glossary</div>' +
+       '<input type="text" placeholder="Search terms..." oninput="filter_glossary(this.value)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #dde3ea;border-radius:6px;font-size:13px;margin-bottom:10px">';
+  var gloss_keys = Object.keys(GLOSSARY).sort(function(a,b){ return GLOSSARY[a].term.localeCompare(GLOSSARY[b].term); });
+  gloss_keys.forEach(function(key) {
+    var g = GLOSSARY[key];
+    h += '<div class="gloss_row" data-terms="' + esc((g.term + ' ' + g.def + ' ' + key).toLowerCase()) + '" style="padding:8px 0;border-top:1px solid #f0f4f8">' +
+         '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
+         '<span style="font-weight:600;font-size:13px">' + esc(g.term) + '</span>' +
+         (g.range ? '<span style="font-size:11px;background:#e8f4fb;color:var(--deep);border-radius:10px;padding:1px 8px;white-space:nowrap;flex-shrink:0">' + esc(g.range) + '</span>' : '') +
+         '</div>' +
+         '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + esc(g.def) + '</div>' +
+         '</div>';
+  });
+  h += '</div>';
+
   el.innerHTML = h;
 }
 
@@ -9456,22 +9472,6 @@ function r_tools() {
          '<span style="font-size:16px;flex-shrink:0">' + t[0] + '</span>' +
          '<div><div style="font-size:13px;font-weight:500">' + t[1] + '</div>' +
          '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + t[2] + '</div></div></div>';
-  });
-  h += '</div>';
-
-  // === Glossary ===
-  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Glossary</div>' +
-       '<input type="text" placeholder="Search terms..." oninput="filter_glossary(this.value)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #dde3ea;border-radius:6px;font-size:13px;margin-bottom:10px">';
-  var gloss_keys = Object.keys(GLOSSARY).sort(function(a,b){ return GLOSSARY[a].term.localeCompare(GLOSSARY[b].term); });
-  gloss_keys.forEach(function(key) {
-    var g = GLOSSARY[key];
-    h += '<div class="gloss_row" data-terms="' + esc((g.term + ' ' + g.def + ' ' + key).toLowerCase()) + '" style="padding:8px 0;border-top:1px solid #f0f4f8">' +
-         '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
-         '<span style="font-weight:600;font-size:13px">' + esc(g.term) + '</span>' +
-         (g.range ? '<span style="font-size:11px;background:#e8f4fb;color:var(--deep);border-radius:10px;padding:1px 8px;white-space:nowrap;flex-shrink:0">' + esc(g.range) + '</span>' : '') +
-         '</div>' +
-         '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + esc(g.def) + '</div>' +
-         '</div>';
   });
   h += '</div>';
 
