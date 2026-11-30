@@ -4928,6 +4928,47 @@ function switch_tab(t) {
 }
 
 // ===== QUICK ACTION MODALS =====
+function calc_hs_quick(tid, d) {
+  var tank = d.tanks.find(function(t){ return t.id === tid; });
+  if (!tank) return {score:0, color:'var(--muted)'};
+  var tasks = (d.tasks || []).filter(function(x){ return x.tank_id === tid; });
+  var overdue = tasks.filter(function(x){ return days_til(x.next_due) < 0; });
+  var score = 100;
+  score -= Math.min(20, overdue.length * 8);
+  var cur_bl = calc_bioload(tid);
+  var filter_mult = get_filter_mult(tid);
+  var max_bl = Math.round(max_bioload(tank.gallons, calc_plant_score(tid), calc_substrate_liters(tid)) * filter_mult);
+  var sp_score = calc_space_score(tid);
+  var sp_cap = max_space(tank.gallons, calc_substrate_liters(tid), get_zone_mult(tid));
+  var ratio = Math.max(max_bl > 0 ? cur_bl / max_bl : 0, sp_cap > 0 ? sp_score / sp_cap : 0);
+  if (ratio > 1) score -= 20; else if (ratio > 0.8) score -= 10;
+  score = Math.max(0, score);
+  var color = score >= 80 ? 'var(--ok)' : score >= 55 ? 'var(--warn)' : 'var(--danger)';
+  return {score:score, color:color};
+}
+function tank_overview_card_html(tk, d) {
+  var hs = calc_hs_quick(tk.id, d);
+  var tasks = (d.tasks || []).filter(function(x){ return x.tank_id === tk.id; });
+  var overdue = tasks.filter(function(x){ return days_til(x.next_due) < 0; });
+  var lr = last_r(tk.id);
+  var last_f = last_feeding(tk.id);
+  var type_icon = (tk.type === 'Saltwater' || tk.type === 'Reef') ? '&#x1F41F;' : '&#x1F33F;';
+  var overdue_badge = overdue.length > 0
+    ? '<span style="background:var(--danger);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700">' + overdue.length + ' overdue</span>'
+    : '<span style="color:var(--ok);font-size:11px">&#x2714; On track</span>';
+  var param_txt = lr ? 'Params: ' + lr.date : '<span style="color:var(--muted)">No readings</span>';
+  var feed_txt = last_f ? 'Fed: ' + ts_ago(last_f.ts) : '<span style="color:var(--muted)">Never fed</span>';
+  return '<div onclick="sat(\'' + tk.id + '\');render_tab()" style="cursor:pointer;border:2px solid ' + hs.color + ';border-radius:10px;padding:10px;background:#fff">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">' +
+    '<span style="font-size:14px;font-weight:700">' + type_icon + ' ' + esc(tk.name) + '</span>' +
+    overdue_badge + '</div>' +
+    '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + param_txt + '</div>' +
+    '<div style="font-size:12px;color:var(--muted)">' + feed_txt + '</div>' +
+    '<div style="font-size:11px;font-weight:700;color:' + hs.color + ';margin-top:4px">Health: ' + hs.score + '/100</div>' +
+    '</div>';
+}
+
+// ===== QUICK ACTION MODALS =====
 function open_log_wc_modal() {
   var vol_unit = get_pref().vol === 'L' ? 'L' : 'gal';
   om('<div class="mtitle">&#x1F4A7; Log Water Change</div>' +
@@ -5040,6 +5081,16 @@ async function r_dash() {
   var hs_col   = hs >= 90 ? 'var(--ok)' : hs >= 75 ? '#5cb85c' : hs >= 55 ? 'var(--warn)' : hs >= 40 ? '#e07832' : 'var(--danger)';
 
   var h = '';
+
+  // Multi-tank overview — only shown when user has more than one real tank
+  var real_tanks = d.tanks.filter(function(t){ return !t.preview; });
+  if (real_tanks.length > 1) {
+    h += '<div class="card" style="margin-bottom:12px">' +
+         '<div class="ctitle" style="margin-bottom:10px">&#x1F3A6; My Tanks</div>' +
+         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+    real_tanks.forEach(function(tk) { h += tank_overview_card_html(tk, d); });
+    h += '</div></div>';
+  }
 
   // Notification enable banner
   if ('Notification' in window && Notification.permission === 'default') {
