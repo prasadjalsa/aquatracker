@@ -6165,6 +6165,7 @@ async function share_tank_snap() {
     om('<div class="mtitle">&#x1F517; Share Tank</div><div style="color:var(--danger)">Failed to create snapshot.</div><div class="mact"><button class="btn bg" onclick="cm()">Close</button></div>');
   }
 }
+var wlog_adv = false;
 function tog_wlog_adv() {
   wlog_adv = !wlog_adv;
   var wrap = document.getElementById('wlog_ca_mg_wrap');
