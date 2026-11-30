@@ -4927,7 +4927,45 @@ function switch_tab(t) {
   render_tab();
 }
 
-// ===== QUICK ACTION MODALS =====
+// ===== GLOSSARY =====
+var GLOSSARY = {
+  ammonia:      {term:'Ammonia (TAN)',              def:'Total Ammonia Nitrogen — the combined reading of ionized (NH4+) and un-ionized (NH3) ammonia in your water.',  why:'Any detectable ammonia in a cycled tank signals a problem: dead fish, overfeeding, or filter failure. Act fast.',                                        range:'0 ppm in a cycled tank'},
+  bioload:      {term:'Bioload',                    def:'The total waste load produced by all living things in your tank. Fish, shrimp, and invertebrates add to it; live plants reduce it.',                                                                     why:'High bioload makes your filter work harder. When it exceeds filter capacity, ammonia builds up and fish get sick.',                                   range:null},
+  bps:          {term:'BPS (Bubbles Per Second)',   def:'A way to measure CO2 injection rate using a bubble counter. Helps maintain a consistent CO2 dose in planted tanks.',                                                                                    why:'Different tanks need different BPS depending on volume, plant density, and KH. Aim for your target CO2 level, not a specific BPS.',                range:null},
+  co2:          {term:'CO2 (Carbon Dioxide)',       def:'Added to planted freshwater tanks to accelerate plant growth. Plants absorb CO2 and produce oxygen during the day.',                                                                                     why:'CO2 lowers pH. Too much can suffocate fish; too little limits plant growth. The balance depends on your KH and target pH.',                          range:'15-30 ppm for planted tanks'},
+  cycling:      {term:'Nitrogen Cycle',             def:'The biological process where bacteria convert toxic ammonia (from fish waste) into nitrite, then into less-harmful nitrate.',                                                                            why:'A fully cycled tank has established bacteria in the filter. Without cycling, ammonia spikes kill fish quickly.',                                       range:null},
+  gh:           {term:'GH (General Hardness)',      def:'Total dissolved calcium and magnesium in the water. Reflects overall mineral content.',                                                                                                                  why:'Fish and invertebrates need minerals for healthy bones, shells, and cell function. Too low or too high GH stresses sensitive species.',               range:'4-12 dGH for most community fish'},
+  health_score: {term:'Health Score',               def:'A combined score out of 100 reflecting your tank\'s overall condition based on water quality, stocking, and task completion.',                                                                          why:'A quick snapshot — not a replacement for regular testing. Use it to spot trends and catch problems early.',                                           range:'90-100 Excellent, 75-89 Good, 55-74 Fair, below 55 Needs attention'},
+  kh:           {term:'KH (Carbonate Hardness)',    def:'A measure of the water\'s buffering capacity — how well it resists changes in pH.',                                                                                                                      why:'Low KH means pH can crash overnight, especially in planted tanks with CO2. Keep it in range to protect fish from sudden pH swings.',                 range:'3-8 dKH freshwater, 8-11 dKH saltwater'},
+  nitrate:      {term:'Nitrate (NO3)',              def:'The end product of the nitrogen cycle. Much less toxic than ammonia or nitrite, but harmful in large amounts.',                                                                                          why:'Nitrate accumulates between water changes. Regular partial water changes are the simplest way to keep it low.',                                        range:'Below 20 ppm freshwater, below 5 ppm reef'},
+  nitrite:      {term:'Nitrite (NO2)',              def:'A toxic intermediate in the nitrogen cycle, produced when bacteria break down ammonia. Should be zero in a cycled tank.',                                                                               why:'Nitrite binds to red blood cells and prevents oxygen transport, causing fish to suffocate even in well-oxygenated water.',                             range:'0 ppm — any detectable amount is concerning'},
+  ph:           {term:'pH',                         def:'A scale from 0-14 measuring how acidic or alkaline your water is. 7 is neutral; below 7 is acidic; above 7 is alkaline.',                                                                              why:'Each species has a preferred pH range. Sudden pH swings are more dangerous than a stable pH that is slightly off target.',                            range:'6.5-7.5 most freshwater fish, 8.1-8.4 marine'},
+  salinity:     {term:'Salinity',                   def:'The concentration of dissolved salt in saltwater, measured in parts per thousand (ppt) or specific gravity (SG).',                                                                                      why:'Saltwater fish live in a narrow salinity range. Evaporation raises salinity — always top off with RODI water, never salt water.',                    range:'33-36 ppt (1.022-1.026 SG) marine fish'},
+  space_score:  {term:'Space Score',                def:'A calculated measure of how much of your tank\'s swimming and territory space is used by your current livestock.',                                                                                       why:'Overcrowding causes stress, aggression, and poor water quality. This score factors in species size, territory needs, and tank layout.',               range:'Below 80% healthy, 80-100% crowded, above 100% overstocked'},
+  tds:          {term:'TDS (Total Dissolved Solids)',def:'A measure of everything dissolved in your water: minerals, salts, and organic compounds, in ppm.',                                                                                                     why:'High TDS can indicate over-mineralisation or accumulating waste. Especially important for shrimp where precise mineral levels matter.',               range:'100-300 ppm general fish, 100-200 ppm shrimp'},
+  uia:          {term:'UIA (Un-ionized Ammonia)',   def:'The toxic fraction of total ammonia. At higher pH and temperature, more ammonia exists in this dangerous form.',                                                                                        why:'Even if total ammonia (TAN) looks low, UIA can be lethal at high pH. The app calculates it automatically from your readings.',                        range:'Below 0.02 ppm safe, above 0.05 ppm toxic'}
+};
+function tt(key) {
+  return '<button type="button" class="btn" onclick="show_tt(\'' + key + '\')" style="padding:0 5px;font-size:11px;border-radius:10px;min-width:18px;height:18px;line-height:1;vertical-align:middle;margin-left:2px;font-weight:700">?</button>';
+}
+function show_tt(key) {
+  var g = GLOSSARY[key]; if (!g) return;
+  var range_html = g.range ? '<div style="margin-top:8px;font-size:12px;background:#f0f8ff;border-radius:6px;padding:6px 10px"><strong>Typical range:</strong> ' + g.range + '</div>' : '';
+  om('<div class="mtitle">' + g.term + '</div>' +
+    '<div style="font-size:14px;margin-bottom:10px">' + g.def + '</div>' +
+    '<div style="font-size:13px;color:var(--muted);border-top:1px solid #f0f4f8;padding-top:8px"><strong style="color:var(--deep)">Why it matters:</strong> ' + g.why + '</div>' +
+    range_html +
+    '<div class="mact"><button class="btn bp" onclick="cm()">Got it</button></div>');
+}
+function filter_glossary(val) {
+  var rows = document.querySelectorAll('.gloss_row');
+  var q = val.toLowerCase().trim();
+  rows.forEach(function(r) {
+    r.style.display = (!q || r.dataset.terms.indexOf(q) !== -1) ? '' : 'none';
+  });
+}
+
+// ===== MULTI-TANK + QUICK ACTION HELPERS =====
 function calc_hs_quick(tid, d) {
   var tank = d.tanks.find(function(t){ return t.id === tid; });
   if (!tank) return {score:0, color:'var(--muted)'};
@@ -5158,12 +5196,12 @@ async function r_dash() {
   h += '<div class="scard"><div class="slbl">STOCKING</div>' +
        '<div style="font-size:12px;margin-top:2px">' +
        '<div style="display:flex;justify-content:space-between;margin-bottom:2px">' +
-       '<span style="color:var(--muted)">Space</span>' +
+       '<span style="color:var(--muted)">Space ' + tt('space_score') + '</span>' +
        '<span style="font-weight:700;color:' + sp_color + '">' + sp_pct + '%</span></div>' +
        '<div style="height:5px;background:#e8edf2;border-radius:3px;margin-bottom:5px;overflow:hidden">' +
        '<div style="height:100%;width:' + Math.min(100,sp_pct) + '%;background:' + sp_color + ';border-radius:3px"></div></div>' +
        '<div style="display:flex;justify-content:space-between;margin-bottom:2px">' +
-       '<span style="color:var(--muted)">Waste</span>' +
+       '<span style="color:var(--muted)">Waste ' + tt('bioload') + '</span>' +
        '<span style="font-weight:700;color:' + wst_color + '">' + bl_pct + '%</span></div>' +
        '<div style="height:5px;background:#e8edf2;border-radius:3px;overflow:hidden">' +
        '<div style="height:100%;width:' + Math.min(100,bl_pct) + '%;background:' + wst_color + ';border-radius:3px"></div></div>' +
@@ -5185,7 +5223,7 @@ async function r_dash() {
   // Tank health score
   h += '<div class="card">' +
        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
-       '<div class="ctitle" style="margin:0">Tank Health Score</div>' +
+       '<div class="ctitle" style="margin:0">Tank Health Score ' + tt('health_score') + '</div>' +
        '<div style="display:flex;align-items:baseline;gap:4px">' +
        '<span style="font-size:34px;font-weight:700;color:' + hs_col + ';line-height:1">' + hs + '</span>' +
        '<span style="font-size:13px;color:var(--muted)">/100</span>' +
@@ -5585,13 +5623,13 @@ function r_wlog() {
     fgh('Date', '<input type="date" name="date" value="' + td + '" required>', '') +
     (has_therm ? fgh('Temperature (' + t_lbl() + ')', '<input type="number" name="tf" step="0.1" placeholder="e.g. ' + (get_pref().temp === 'C' ? '24' : '76') + '">', 'Stable temp is as important as the number itself.') : '') +
     (salt ? fgh('Salinity', '<div style="display:flex;gap:6px;align-items:center"><input type="number" name="salinity_val" step="0.1" placeholder="35" style="flex:1"><select name="salinity_unit" style="width:70px"><option value="ppt">ppt</option><option value="sg">SG</option></select></div>', 'Target: 33&ndash;36 ppt (1.022&ndash;1.026 SG). Top off with RODI water only &mdash; never add dry salt during top-off.') : '') +
-    fgh('Ammonia TAN (ppm)', '<input type="number" name="nh3" step="0.01" placeholder="e.g. 0">', 'Enter TAN from the colour card. Target: 0 ppm. UIA (toxic fraction) is calculated automatically from TAN + pH + temperature.') +
+    fgh('Ammonia TAN (ppm) ' + tt('ammonia'), '<input type="number" name="nh3" step="0.01" placeholder="e.g. 0">', 'Enter TAN from the colour card. Target: 0 ppm. UIA (toxic fraction) is calculated automatically from TAN + pH + temperature.') +
     fgh('Nitrite (ppm)', '<input type="number" name="no2" step="0.01" placeholder="e.g. 0">', 'Target: 0 ppm. Toxic even at 0.25 ppm. Spikes during cycling.') +
     '</div><div class="frow">' +
     fgh('Nitrate (ppm)', '<input type="number" name="no3" step="0.1" placeholder="e.g. ' + (salt ? (reef ? '2' : '10') : '10') + '">', (salt ? (reef ? 'Reef target: &lt; 5 ppm. Elevated nitrate stresses corals.' : 'FOWLR target: &lt; 20 ppm.') : 'Keep below 20 ppm. Reduced by regular water changes.')) +
     fgh('pH', '<input type="number" name="ph" step="0.01" placeholder="e.g. ' + (salt ? '8.2' : '7.0') + '">', (salt ? 'Target: 8.1&ndash;8.4. Stability matters most. RODI top-offs help maintain pH.' : 'Stability matters more than exact value. Avoid sudden changes.')) +
-    (!salt ? fgh('Hardness GH (ppm)', '<input type="number" name="gh" step="1"' + (last_gh_ppm !== null ? ' value="' + last_gh_ppm + '"' : ' placeholder="e.g. 143"') + '>', gh_hint) : '') +
-    fgh('Carbonate Hardness KH (ppm)', '<input type="number" name="kh" step="1" placeholder="e.g. ' + (salt ? '160' : '107') + '">', (salt ? 'Marine alkalinity. BIONIX: B drops &times; 25 = ppm. Target: 8&ndash;11 dKH (143&ndash;196 ppm).' : 'BIONIX: B drops &times; 25 = ppm (Total Alkalinity). Converted to dKH automatically. Ideal: 3&ndash;8 dKH (54&ndash;143 ppm).')) +
+    (!salt ? fgh('Hardness GH (ppm) ' + tt('gh'), '<input type="number" name="gh" step="1"' + (last_gh_ppm !== null ? ' value="' + last_gh_ppm + '"' : ' placeholder="e.g. 143"') + '>', gh_hint) : '') +
+    fgh('Carbonate Hardness KH (ppm) ' + tt('kh'), '<input type="number" name="kh" step="1" placeholder="e.g. ' + (salt ? '160' : '107') + '">', (salt ? 'Marine alkalinity. BIONIX: B drops &times; 25 = ppm. Target: 8&ndash;11 dKH (143&ndash;196 ppm).' : 'BIONIX: B drops &times; 25 = ppm (Total Alkalinity). Converted to dKH automatically. Ideal: 3&ndash;8 dKH (54&ndash;143 ppm).')) +
     fgh('Notes', '<input type="text" name="notes" placeholder="Optional notes">', '') +
     '</div>' +
     '<div style="margin:8px 0 10px">' +
@@ -8445,6 +8483,22 @@ function r_tools() {
     });
     return out;
   }
+
+  // === Glossary ===
+  h += '<div class="card"><div class="ctitle" style="margin-bottom:10px">Glossary</div>' +
+       '<input type="text" placeholder="Search terms..." oninput="filter_glossary(this.value)" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #dde3ea;border-radius:6px;font-size:13px;margin-bottom:10px">';
+  var gloss_keys = Object.keys(GLOSSARY).sort(function(a,b){ return GLOSSARY[a].term.localeCompare(GLOSSARY[b].term); });
+  gloss_keys.forEach(function(key) {
+    var g = GLOSSARY[key];
+    h += '<div class="gloss_row" data-terms="' + esc((g.term + ' ' + g.def + ' ' + key).toLowerCase()) + '" style="padding:8px 0;border-top:1px solid #f0f4f8">' +
+         '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
+         '<span style="font-weight:600;font-size:13px">' + esc(g.term) + '</span>' +
+         (g.range ? '<span style="font-size:11px;background:#e8f4fb;color:var(--deep);border-radius:10px;padding:1px 8px;white-space:nowrap;flex-shrink:0">' + esc(g.range) + '</span>' : '') +
+         '</div>' +
+         '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + esc(g.def) + '</div>' +
+         '</div>';
+  });
+  h += '</div>';
 
   // === Marine Test Kit Card (shown instead of BIONIX for saltwater) ===
   if (salt) {
