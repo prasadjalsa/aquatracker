@@ -3076,6 +3076,13 @@ function sub_edit_fert(e) {
   if (orig && now_auto && orig.task_id) {
     d.tasks = (d.tasks||[]).filter(function(t){ return t.id !== orig.task_id; });
   }
+  // Keep linked task name in sync with fertilizer name
+  if (orig && orig.task_id && !now_auto) {
+    var new_task_name = 'Dose ' + f.name.value + (orig.dose_ml ? ' — ' + orig.dose_ml + ' ml' : '');
+    d.tasks = (d.tasks||[]).map(function(t){
+      return t.id === orig.task_id ? Object.assign({}, t, {name: new_task_name}) : t;
+    });
+  }
   sv(d); cm(); r_life();
 }
 function upd_fert_name(sel) {
