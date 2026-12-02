@@ -3028,9 +3028,19 @@ function sub_edit_stock(e) {
 // ===== FERTILIZERS =====
 var _fert_gal = 0;
 var _cal_year = null, _cal_month = null, _cal_sel = null;
-function add_fert(tid, preset, name, notes, automated) {
+function add_fert(tid, preset, name, notes, automated, dose_ml) {
   var d = ld();
+  var dm = parseFloat(dose_ml) || 0;
   var entry = {id:gid(), tank_id:tid, preset:preset, name:name, notes:notes||'', automated:!!automated};
+  if (dm) entry.dose_ml = dm;
+  if (!automated) {
+    var task_name = 'Dose ' + name + (dm ? ' — ' + dm + ' ml' : '');
+    var new_id = gid();
+    var nd = next_due(today_str(), 7);
+    if (!d.tasks) d.tasks = [];
+    d.tasks.push({id:new_id, tank_id:tid, type:'Fertilizer', name:task_name, freq:7, dow:null, last_done:today_str(), next_due:nd, notes:'Fertilizer dose', notify:'on_day', notify_min:480});
+    entry.task_id = new_id;
+  }
   d.ferts.push(entry);
   sv(d); r_life();
 }
@@ -3057,6 +3067,7 @@ function do_edit_fert(id) {
     '<form onsubmit="sub_edit_fert(event)">' +
     '<input type="hidden" name="fid" value="' + f.id + '">' +
     fg('Name', '<input type="text" name="name" value="' + esc(f.name) + '" required>') +
+    fgh('Dose (ml)', '<input type="number" name="dose_ml" min="0" step="0.1" value="' + (f.dose_ml||'') + '" placeholder="e.g. 5">', 'Amount dosed each time') +
     fg('Notes', '<input type="text" name="notes" value="' + esc(f.notes) + '">') +
     '<div class="fg"><label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">' +
     '<input type="checkbox" name="auto_enabled" style="width:16px;height:16px"' + (f.automated ? ' checked' : '') + '> Automated — use in dosing reservoir</label></div>' +
@@ -3066,19 +3077,20 @@ function do_edit_fert(id) {
 function sub_edit_fert(e) {
   e.preventDefault(); var f = e.target, d = ld();
   var now_auto = !!(f.auto_enabled && f.auto_enabled.checked);
+  var new_dose = parseFloat(f.dose_ml && f.dose_ml.value) || 0;
   var orig = d.ferts.find(function(x){ return x.id === f.fid.value; });
   d.ferts = d.ferts.map(function(x) {
     if (x.id !== f.fid.value) return x;
     var upd = Object.assign({}, x, {name:f.name.value, notes:f.notes.value, automated:now_auto});
+    if (new_dose) upd.dose_ml = new_dose; else delete upd.dose_ml;
     if (now_auto && x.task_id) upd.task_id = null;
     return upd;
   });
   if (orig && now_auto && orig.task_id) {
     d.tasks = (d.tasks||[]).filter(function(t){ return t.id !== orig.task_id; });
   }
-  // Keep linked task name in sync with fertilizer name
   if (orig && orig.task_id && !now_auto) {
-    var new_task_name = 'Dose ' + f.name.value + (orig.dose_ml ? ' — ' + orig.dose_ml + ' ml' : '');
+    var new_task_name = 'Dose ' + f.name.value + (new_dose ? ' — ' + new_dose + ' ml' : '');
     d.tasks = (d.tasks||[]).map(function(t){
       return t.id === orig.task_id ? Object.assign({}, t, {name: new_task_name}) : t;
     });
@@ -3121,6 +3133,7 @@ function do_add_fert() {
     var salt_opts = salt_types.map(function(t){ return '<option value="' + t + '">' + t + '</option>'; }).join('');
     inner = '<om-row>' + fg('Type', '<select name="fert_preset" onchange="upd_salt_fert_name(this)">' + salt_opts + '</select>') + '</om-row>' +
       fg('Name', '<input type="text" name="fert_name" value="' + esc(salt_types[0]) + '" required>') +
+      fgh('Dose (ml)', '<input type="number" name="fert_dose_ml" min="0" step="0.1" placeholder="e.g. 5">', 'Amount dosed each time — used in task reminders') +
       fg('Notes', '<input type="text" name="fert_notes" placeholder="Brand, dose notes (optional)">') +
       '<div class="fg"><label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">' +
       '<input type="checkbox" name="auto_enabled" style="width:16px;height:16px"> Automated — use in dosing reservoir</label></div>';
@@ -3130,6 +3143,7 @@ function do_add_fert() {
     }).join('');
     inner = fg('Preset', '<select name="fert_preset" onchange="upd_fert_name(this)">' + opts + '</select>') +
       fg('Name', '<input type="text" name="fert_name" value="' + esc(_fert[Object.keys(_fert)[0]].name) + '" required>') +
+      fgh('Dose (ml)', '<input type="number" name="fert_dose_ml" min="0" step="0.1" placeholder="e.g. 5">', 'Amount dosed each time — used in task reminders') +
       fg('Notes', '<input type="text" name="fert_notes" placeholder="Optional">') +
       '<div class="fg"><label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">' +
       '<input type="checkbox" name="auto_enabled" style="width:16px;height:16px"> Automated — use in dosing reservoir</label></div>';
@@ -3142,7 +3156,7 @@ function do_add_fert() {
 }
 function sub_fert() {
   var f = document.getElementById('fert_frm');
-  add_fert(at(), f.fert_preset.value, f.fert_name.value.trim(), f.fert_notes.value.trim(), f.auto_enabled && f.auto_enabled.checked);
+  add_fert(at(), f.fert_preset.value, f.fert_name.value.trim(), f.fert_notes.value.trim(), f.auto_enabled && f.auto_enabled.checked, f.fert_dose_ml && f.fert_dose_ml.value);
   cm();
 }
 
