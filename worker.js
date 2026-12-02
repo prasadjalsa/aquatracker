@@ -8185,8 +8185,15 @@ function upd_stock_compat(sel) {
   if (!existing.length) {
     parts.push('<div style="color:var(--muted);font-size:12px">First livestock — no compatibility check needed.</div>');
   } else {
+    // Deduplicate by species_id — same species added multiple times should only warn once
+    var _seen_sids = {};
+    var unique_existing = existing.filter(function(s) {
+      if (_seen_sids[s.species_id]) return false;
+      _seen_sids[s.species_id] = true;
+      return true;
+    });
     var conflicts = [];
-    existing.forEach(function(s) {
+    unique_existing.forEach(function(s) {
       var sp = sp_all[s.species_id]; if (!sp) return;
       var iss = [], beh_reason = null;
       if (Math.max(new_sp.tmin,sp.tmin) > Math.min(new_sp.tmax,sp.tmax)) iss.push('temp');
@@ -8208,21 +8215,21 @@ function upd_stock_compat(sel) {
     // Predation risk — catches pairs not covered by explicit incompat entries
     var new_size = new_sp.size_in || 0;
     if (new_sp.inv) {
-      existing.forEach(function(s) {
+      unique_existing.forEach(function(s) {
         var sp = sp_all[s.species_id]; if (!sp || !sp.eats_inv) return;
         if (!conflicts.some(function(c){ return c.name === sp.name; }))
           parts.push('<div style="color:var(--danger);font-size:12px;margin-top:4px">&#x1F9A0; ' + esc(sp.name) + ' in this tank may eat invertebrates — risk to ' + esc(new_sp.name) + '</div>');
       });
     }
     if (new_sp.eats_inv) {
-      existing.forEach(function(s) {
+      unique_existing.forEach(function(s) {
         var sp = sp_all[s.species_id]; if (!sp || !sp.inv) return;
         if (!conflicts.some(function(c){ return c.name === sp.name; }))
           parts.push('<div style="color:var(--danger);font-size:12px;margin-top:4px">&#x1F9A0; ' + esc(sp.name) + ' in this tank — ' + esc(new_sp.name) + ' may eat them</div>');
       });
     }
     if (!new_sp.inv && new_size > 0 && new_size < 2) {
-      existing.forEach(function(s) {
+      unique_existing.forEach(function(s) {
         var sp = sp_all[s.species_id]; if (!sp || sp.inv || !sp.size_in || sp.type !== 'Fish') return;
         if (sp.size_in >= new_size * 4 && !conflicts.some(function(c){ return c.name === sp.name; }))
           parts.push('<div style="color:var(--warn);font-size:12px;margin-top:4px">&#x26A0; ' + esc(sp.name) + ' (' + sp.size_in + '") is much larger — may eat ' + esc(new_sp.name) + ' (' + new_size + '")</div>');
