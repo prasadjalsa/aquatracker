@@ -3773,12 +3773,6 @@ function fmt_schedule(t) {
   }
   return 'Every ' + (t.freq || t.freq_days || 7) + ' days';
 }
-function upd_task_sched(val) {
-  var fr = document.getElementById('task_freq_row');
-  var dr = document.getElementById('task_dow_row');
-  if (fr) fr.style.display = val === 'freq' ? 'block' : 'none';
-  if (dr) dr.style.display = val === 'dow'  ? 'block' : 'none';
-}
 function days_til(due) {
   var now = new Date(); now.setHours(0,0,0,0);
   return Math.ceil((new Date(due + 'T00:00:00') - now) / 86400000);
@@ -4157,7 +4151,6 @@ function is_reef(tid) {
 }
 function sg_to_ppt(sg) { return Math.round((sg - 1) * 1025.9 * 10) / 10; }
 function ppt_to_sg(ppt) { return Math.round((ppt / 1025.9 + 1) * 10000) / 10000; }
-function get_salt_sp() { return Object.assign({}, _sp_salt); }
 function get_equip_types(tid) {
   if (is_salt(tid)) return ['Protein Skimmer','Filter','Heater','Light','Powerhead / Wave Maker','ATO (Auto Top-Off)','Sump','Refugium','Dosing Pump','UV Sterilizer','Thermometer','Other'];
   return ['Filter','Heater','Light','CO2 System','CO2 Drop Checker','Pump','Substrate','Thermometer','Other'];
@@ -10488,6 +10481,12 @@ async function startup() {
       _changed = true;
     }
   });
+  // Remove orphaned Fertilizer tasks where the linked fert no longer exists
+  var _linked_ids = {};
+  (_md.ferts||[]).forEach(function(f){ if (f.task_id) _linked_ids[f.task_id] = true; });
+  var _before_len = (_md.tasks||[]).length;
+  _md.tasks = (_md.tasks||[]).filter(function(t){ return !(t.type === 'Fertilizer' && !_linked_ids[t.id]); });
+  if (_md.tasks.length < _before_len) _changed = true;
   if (_changed) sv(_md);
   // One-time migration: recalculate next_due using local timezone (fixes UTC off-by-one on UTC+ devices)
   var _md2 = ld(), _changed2 = false;
