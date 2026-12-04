@@ -2714,8 +2714,8 @@ function upd_tank_sched(id, sched) {
 function del_tank(id) {
   var d = ld();
   d.tanks = d.tanks.filter(function(x) { return x.id !== id; });
-  ['equip','plants','stock','tasks','water','feeding','ferts'].forEach(function(k) {
-    d[k] = d[k].filter(function(x) { return x.tank_id !== id; });
+  ['equip','plants','stock','tasks','water','feeding','ferts','reservoirs','maint_log','treatment_log'].forEach(function(k) {
+    if (d[k]) d[k] = d[k].filter(function(x) { return x.tank_id !== id; });
   });
   sv(d);
   sat(d.tanks.length ? d.tanks[0].id : '');
@@ -10487,6 +10487,12 @@ async function startup() {
   var _before_len = (_md.tasks||[]).length;
   _md.tasks = (_md.tasks||[]).filter(function(t){ return !(t.type === 'Fertilizer' && !_linked_ids[t.id]); });
   if (_md.tasks.length < _before_len) _changed = true;
+  // Remove orphaned reservoirs whose tank was deleted
+  var _tank_ids = {};
+  (_md.tanks||[]).forEach(function(t){ _tank_ids[t.id] = true; });
+  var _res_before = (_md.reservoirs||[]).length;
+  _md.reservoirs = (_md.reservoirs||[]).filter(function(r){ return _tank_ids[r.tank_id]; });
+  if (_md.reservoirs.length < _res_before) _changed = true;
   if (_changed) sv(_md);
   // One-time migration: recalculate next_due using local timezone (fixes UTC off-by-one on UTC+ devices)
   var _md2 = ld(), _changed2 = false;
