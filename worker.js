@@ -434,7 +434,6 @@ var SP = {
   parotocinclus:              {min_fish:4, name:'Parotocinclus',              tmin:72,tmax:82,pmin:6.5,pmax:7.5,gmin:4, gmax:15,bioload:1,size_in:1.5,min_gal:10, level:'Beginner',     note:'Parotocinclus sp. Dwarf sucker catfish related to Otocinclus. Grazes algae from glass and leaves. Peaceful. Good alternative when Otocinclus are unavailable.'},
   pitbull_pleco:              {name:'Pitbull Pleco',              tmin:70,tmax:80,pmin:6.5,pmax:7.5,gmin:4, gmax:15,bioload:1,size_in:2.5,min_gal:15, level:'Beginner',     note:'Parotocinclus jumbo. Stays under 2.5 inches. Excellent algae grazer on glass. More robust than Otocinclus. Good community fish.'},
   whiptail_catfish:           {name:'Whiptail Catfish',           tmin:72,tmax:82,pmin:6.5,pmax:8.0,gmin:4, gmax:15,bioload:1,size_in:6,  min_gal:25, level:'Beginner',     note:'Rineloricaria sp. Slender, flattened body. Clings to surfaces and grazes algae and biofilm. Peaceful. Needs smooth substrate and driftwood.'},
-  twig_catfish:               {name:'Twig Catfish',               tmin:73,tmax:79,pmin:6.0,pmax:7.5,gmin:2, gmax:12,bioload:1,size_in:7,  min_gal:30, level:'Intermediate', hard_reason:'Needs good water quality, high oxygenation, and driftwood. Easily stressed by aggressive tank mates.',note:'Farlowella sp. Extremely slender — camouflaged as a twig. Grazes algae on flat surfaces. Peaceful but delicate.'},
   // --- Algae Eaters (medium/large plecos) ---
   snowball_pleco:             {name:'Snowball Pleco',             tmin:72,tmax:82,pmin:5.5,pmax:7.0,gmin:2, gmax:12,bioload:2,size_in:5.5,min_gal:25, level:'Intermediate', hard_reason:'Prefers soft acidic water. Sensitive to high nitrates. Primarily carnivorous — needs meaty foods.',note:'Hypancistrus sp. L102. Dark body with large white spots. Carnivore-leaning — supplement with meaty foods alongside algae wafers.'},
   zebra_pleco:                {name:'Zebra Pleco',                tmin:79,tmax:86,pmin:6.0,pmax:7.5,gmin:4, gmax:12,bioload:2,size_in:3.5,min_gal:20, level:'Advanced',     hard_reason:'Needs warm water (27-30°C), high oxygenation, and strong flow. Primarily carnivorous.',note:'Hypancistrus zebra L046. Striking black and white stripes. Needs warm, well-oxygenated, fast-flowing water.'},
@@ -898,7 +897,6 @@ var SP_BREEDS = {
   giant_gourami:     {breeds:'Moderate', fry_fate:'guarded', breed_note:'Builds a large nest from plant material. Male guards eggs aggressively.', breed_cond:{pair:true,ratio:'1M:1F'}},
   boesemani_rainbow: {breeds:'Moderate', fry_fate:'hidden',  breed_note:'Egg scatterer in fine plants. Fry tiny and rarely survive in community tanks. Keep more females to reduce male competition.', breed_cond:{pair:true,ratio:'1M:2F'}},
   neon_rainbowfish:  {breeds:'Easy',     fry_fate:'hidden',  breed_note:'Egg scatterer. Males display intensely for females. Keep more females to reduce male stress on any one female.', breed_cond:{pair:true,ratio:'1M:2F'}},
-  red_cherry_barb:   {breeds:'Moderate', fry_fate:'eaten',   breed_note:'Egg scatterer. Males turn brilliant red when in breeding condition. Fry eaten in community tanks.', breed_cond:{pair:true,ratio:'1M:2F'}},
   striped_panchax:   {breeds:'Moderate', fry_fate:'hidden',  breed_note:'Egg depositor near the surface. Males fight over females — keep more females to reduce aggression.', breed_cond:{pair:true,ratio:'1M:2F'}},
   orange_chromide:   {breeds:'Moderate', fry_fate:'guarded', breed_note:'Indian cichlid. Bonded pair spawns on a flat surface and guards fry together. Both parents very attentive.', breed_cond:{pair:true,ratio:'1M:1F'}},
   green_chromide:    {breeds:'Moderate', fry_fate:'guarded', breed_note:'Large Indian cichlid. Strong pair bond. Both parents guard eggs and fry. Very protective during breeding.', breed_cond:{pair:true,ratio:'1M:1F'}},
@@ -1993,7 +1991,7 @@ function get_disease_risks_s(tid, ud) {
       risks.push({id:'marine_ich',reason:'New fish added in the last 14 days — Cryptocaryon (marine ich) is the most common introduction'});
       risks.push({id:'marine_velvet',reason:'Marine velvet can be introduced via new fish; spreads extremely fast'});
       risks.push({id:'flukes',reason:'New fish may carry gill or skin flukes'});
-      var has_clown=new_stock.some(function(s){return s.sp_id&&(s.sp_id.indexOf('clown')!==-1||s.sp_id==='maroon_clownfish');});
+      var has_clown=new_stock.some(function(s){return s.species_id&&(s.species_id.indexOf('clown')!==-1||s.species_id==='maroon_clownfish');});
       if(has_clown) risks.push({id:'brooklynella',reason:'New clownfish added — Brooklynella mainly affects clownfish'});
     } else {
       risks.push({id:'ich',reason:'New fish added in the last 14 days — ich is the most common introduction'});
@@ -2287,6 +2285,7 @@ function get_low_res_s(ud, today_str) {
   (ud.tanks || []).forEach(function(t){ tank_map[t.id] = t.name; });
   var alerts = [];
   (ud.reservoirs || []).forEach(function(r) {
+    if (!tank_map[r.tank_id]) return;
     var rem = res_remaining_s(r, today_str);
     if (!rem) return;
     var is_low = (rem.days_left != null && rem.days_left <= 5) || rem.pct <= 10;
@@ -3164,6 +3163,14 @@ function sub_edit_fert(e) {
     d.tasks = (d.tasks||[]).map(function(t){
       return t.id === orig.task_id ? Object.assign({}, t, {name: new_task_name}) : t;
     });
+  }
+  // switching from automated (no task_id) to manual — create a new task
+  if (orig && !now_auto && !orig.task_id) {
+    var new_tid = gid();
+    var new_tname = 'Dose ' + f.name.value + (new_dose ? ' — ' + new_dose + ' ml' : '');
+    if (!d.tasks) d.tasks = [];
+    d.tasks.push({id:new_tid, tank_id:orig.tank_id, type:'Fertilizer', name:new_tname, freq:7, dow:null, last_done:today_str(), next_due:next_due(today_str(), 7), notes:'Fertilizer dose', notify:'on_day', notify_min:480});
+    d.ferts = d.ferts.map(function(x){ return x.id === orig.id ? Object.assign({}, x, {task_id:new_tid}) : x; });
   }
   sv(d); cm(); r_life();
 }
@@ -4700,6 +4707,7 @@ function r_startup_card(tid) {
     if (elapsed >= 1 && cur_step < 3) {
       // Dark start always uses active substrate as the ammonia source — method is fixed, no selector needed
       var cm = 'substrate';
+      var cycle_lbl = 'Fishless — active substrate';
       // Parameter warnings based on last water reading
       var wentries = get_water(tid);
       var wlast = wentries.length ? wentries[wentries.length - 1] : null;
@@ -6166,20 +6174,18 @@ function r_wlog() {
     h += '</div>';
   }
   var treat_hist = d.treatment_log.filter(function(x){ return x.tank_id === tid; }).sort(function(a,b){ return b.date.localeCompare(a.date); });
-  if (treat_hist.length || true) {
+  if (treat_hist.length) {
     h += '<div class="card"><div class="ctitle">Treatment Log <button class="btn bp bs" onclick="open_treat_modal(at(),&#39;&#39;)">+ Log Treatment</button></div>';
-    if (treat_hist.length) {
-      h += '<div class="tw"><table><tr><th>Date</th><th>Disease</th><th>Medication</th><th>Dosage</th><th>Days</th><th>Status</th><th>Notes</th><th></th></tr>';
-      treat_hist.forEach(function(t) {
-        var status_color = t.status === 'Resolved' ? 'pok' : t.status === 'Active' ? 'pwarn' : t.status === 'Worsened' ? 'pdanger' : 'pmuted';
-        h += '<tr><td>' + t.date + '</td><td>' + esc(t.disease||'—') + '</td><td>' + esc(t.medication||'—') + '</td>' +
-             '<td>' + esc(t.dosage||'—') + '</td><td>' + (t.duration_days||'—') + '</td>' +
-             '<td><span class="pill ' + status_color + '">' + esc(t.status||'Active') + '</span></td>' +
-             '<td>' + esc(t.notes||'') + '</td>' +
-             '<td><button class="btn bd bs" data-id="' + t.id + '" onclick="del_treatment_log(this.dataset.id)">&#x2715;</button></td></tr>';
-      });
-      h += '</table></div>';
-    } else h += '<p class="emsg">No treatments logged yet.</p>';
+    h += '<div class="tw"><table><tr><th>Date</th><th>Disease</th><th>Medication</th><th>Dosage</th><th>Days</th><th>Status</th><th>Notes</th><th></th></tr>';
+    treat_hist.forEach(function(t) {
+      var status_color = t.status === 'Resolved' ? 'pok' : t.status === 'Active' ? 'pwarn' : t.status === 'Worsened' ? 'pdanger' : 'pmuted';
+      h += '<tr><td>' + t.date + '</td><td>' + esc(t.disease||'—') + '</td><td>' + esc(t.medication||'—') + '</td>' +
+           '<td>' + esc(t.dosage||'—') + '</td><td>' + (t.duration_days||'—') + '</td>' +
+           '<td><span class="pill ' + status_color + '">' + esc(t.status||'Active') + '</span></td>' +
+           '<td>' + esc(t.notes||'') + '</td>' +
+           '<td><button class="btn bd bs" data-id="' + t.id + '" onclick="del_treatment_log(this.dataset.id)">&#x2715;</button></td></tr>';
+    });
+    h += '</table></div>';
     h += '</div>';
   }
   el.innerHTML = h;
@@ -6901,12 +6907,14 @@ function r_sched_check(tank, salt, co2_info) {
     if (c_on !== null && c_off !== null) {
       if (l_on !== null && l_off !== null) {
         var pre = l_on - c_on; if (pre < 0) pre += 1440;
-        var post = l_off - c_off; if (post < 0) post += 1440;
+        var post_raw = l_off - c_off;
+        var co2_runs_past = post_raw < 0;
+        var post = co2_runs_past ? -post_raw : post_raw;
         var c_issues = [];
         if (pre === 0) c_issues.push('CO2 turns on at the same time as lights. Start CO2 30-60 min before lights so it builds up before the photoperiod begins.');
         else if (pre < 30) c_issues.push('CO2 starts only ' + pre + ' min before lights. Aim for 30-60 min earlier so CO2 builds up before the photoperiod begins.');
         else if (pre > 90) c_issues.push('CO2 starts ' + pre + ' min before lights. 30-60 min is plenty — turning it on this early wastes CO2 overnight.');
-        if (post === 0 || post > 1200) c_issues.push('CO2 runs until lights off or beyond. Stop CO2 30-60 min before lights go out so pH does not crash overnight.');
+        if (post === 0 || co2_runs_past) c_issues.push('CO2 runs until lights off or beyond. Stop CO2 30-60 min before lights go out so pH does not crash overnight.');
         else if (post < 30) c_issues.push('CO2 stops only ' + post + ' min before lights off. Aim for 30-60 min earlier to avoid a pH crash after lights out.');
         if (c_issues.length === 0) {
           h += '<div style="margin-bottom:5px"><span style="color:var(--mid)">CO2</span> <strong>' + tank.sched_co2_on + ' &rarr; ' + tank.sched_co2_off + '</strong> ' + pill_lbl('pok', 'Timing OK') + '<span style="font-size:11px;color:var(--muted);margin-left:4px">+' + pre + ' min before lights on, stops ' + post + ' min before lights off</span></div>';
@@ -7147,7 +7155,7 @@ async function r_recs() {
       h += '<span style="color:var(--muted)">~' + co2_rem_lbl + ' remaining of ' + co2_tot_lbl + ' (' + pct + '%)</span>';
       h += '<span style="color:' + bar_color + ';font-weight:600">' + (days_left !== null ? '~' + days_left + ' days left' : '') + '</span></div>';
       if (days_left !== null) {
-        var empty_dt = new Date(new Date(co2_cfg_eq.co2_refill_date + 'T00:00:00').getTime() + days_left * 86400000);
+        var empty_dt = new Date(new Date().getTime() + days_left * 86400000);
         h += '<div style="font-size:12px;color:var(--muted);margin-top:3px">Est. refill needed: <strong>' + empty_dt.toDateString().replace(/^\S+ /,'') + '</strong></div>';
       }
       if (pct <= 20) {
@@ -8071,7 +8079,7 @@ function sub_edit_equip(e) {
 }
 function do_edit_equip(eid) {
   var eq = ld().equip.find(function(x){ return x.id === eid; }); if (!eq) return;
-  var type_opts = ['Filter','Heater','Light','CO2 System','CO2 Drop Checker','Pump','Substrate','Thermometer','Other']
+  var type_opts = get_equip_types(eq.tank_id || at())
     .map(function(o){ return '<option' + (eq.type === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('');
   om('<div class="mtitle">Edit Equipment</div>' +
     '<form data-id="' + eid + '" onsubmit="sub_edit_equip(event)">' +
@@ -10605,6 +10613,10 @@ async function startup() {
   var ok = await load_user_data();
   if (!ok) return;
   hide_auth_screen();
+  await post_auth_init();
+}
+
+async function post_auth_init() {
   var p = get_pref();
   if (p.tz_offset == null) { p.tz_offset = new Date().getTimezoneOffset(); sv_pref(p); }
   // Migrate existing ferts that predate auto-task creation
@@ -10718,7 +10730,7 @@ async function do_login() {
     var ok = await load_user_data();
     if (!ok) { btn.textContent = 'Sign In'; btn.disabled = false; return; }
     hide_auth_screen();
-    init();
+    await post_auth_init();
   } catch(e) { err.textContent = 'Network error. Please try again.'; err.style.display = 'block'; btn.textContent = 'Sign In'; btn.disabled = false; }
 }
 
@@ -10740,7 +10752,7 @@ async function do_register() {
     var ok = await load_user_data();
     if (!ok) { btn.textContent = 'Create Account'; btn.disabled = false; return; }
     hide_auth_screen();
-    init();
+    await post_auth_init();
   } catch(e) { err.textContent = 'Network error. Please try again.'; err.style.display = 'block'; btn.textContent = 'Create Account'; btn.disabled = false; }
 }
 
