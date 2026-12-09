@@ -567,7 +567,7 @@ Object.keys(SP).forEach(function(k){ if(!SP[k].type) SP[k].type='Fish'; });
 
 // Swimming zone assignments — 'surface', 'mid', 'bottom', 'all'; default 'mid'
 var _z_surface = ['clown_killifish','sparkling_gourami','striped_panchax','medaka','blue_medaka','white_medaka','koi_medaka','indian_flying_barb','halfbeak','wrestling_halfbeak','gambusia'];
-var _z_bottom  = ['corydoras','panda_corydoras','peppered_corydoras','sterbai_corydoras','kuhli_loach','bristlenose_pleco','common_pleco','otocinclus','hillstream_loach','ram_cichlid','electric_blue_ram','bolivian_ram','siamese_algae_eater','flying_fox','red_tail_shark','garra','solar_catfish','striped_dwarf_catfish','tengara_catfish','scarlet_badis','badis','gangetic_leaffish','cherry_shrimp','crystal_shrimp','amano_shrimp','ghost_shrimp','blue_velvet_shrimp','snowball_shrimp','bamboo_shrimp','cpo_crayfish','electric_blue_crayfish','marbled_crayfish','red_swamp_crayfish','white_specter_crayfish','brazos_dwarf_crayfish','cajun_dwarf_crayfish','red_claw_crayfish','nerite_snail','mystery_snail','assassin_snail','trumpet_snail','ramshorn_snail','zebra_nerite','horned_nerite','red_racer_nerite','rabbit_snail','black_devil_snail','pagoda_snail','spike_apple_snail','giant_apple_snail','trapdoor_snail','bladder_snail','pond_snail','ivory_mystery','gold_mystery','chocolate_rabbit_snail','winged_nerite','blue_dream_shrimp','yellow_shrimp','orange_sakura_shrimp','green_jade_shrimp','black_rose_shrimp','bloody_mary_shrimp','orange_rili_shrimp','red_rili_shrimp','blue_rili_shrimp','chocolate_shrimp','blue_bolt_shrimp','black_king_kong_shrimp','shadow_panda_shrimp','pinto_shrimp','super_tiger_shrimp','blue_tiger_shrimp','orange_tiger_shrimp','red_fancy_tiger_shrimp','vampire_shrimp','whisker_shrimp','babaulti_shrimp','malawa_shrimp','sulawesi_cardinal_shrimp','rubber_lip_pleco','clown_pleco','albino_bristlenose_pleco','longfin_bristlenose_pleco','parotocinclus','pitbull_pleco','whiptail_catfish','twig_catfish','snowball_pleco','zebra_pleco','tiger_pleco','gold_nugget_pleco','blue_phantom_pleco','green_phantom_pleco','blue_eyed_pleco','chocolate_pleco','spotted_pleco','sailfin_pleco','royal_pleco','sewellia_loach','gastromyzon_loach','reticulated_hillstream_loach','chinese_algae_eater','rosy_loach'];
+var _z_bottom  = ['corydoras','panda_corydoras','peppered_corydoras','sterbai_corydoras','kuhli_loach','bristlenose_pleco','common_pleco','otocinclus','hillstream_loach','ram_cichlid','electric_blue_ram','bolivian_ram','siamese_algae_eater','flying_fox','red_tail_shark','garra','solar_catfish','striped_dwarf_catfish','tengara_catfish','scarlet_badis','badis','gangetic_leaffish','cherry_shrimp','crystal_shrimp','amano_shrimp','ghost_shrimp','blue_velvet_shrimp','snowball_shrimp','bamboo_shrimp','cpo_crayfish','electric_blue_crayfish','marbled_crayfish','red_swamp_crayfish','white_specter_crayfish','brazos_dwarf_crayfish','cajun_dwarf_crayfish','red_claw_crayfish','nerite_snail','mystery_snail','assassin_snail','trumpet_snail','ramshorn_snail','zebra_nerite','horned_nerite','red_racer_nerite','rabbit_snail','black_devil_snail','pagoda_snail','spike_apple_snail','giant_apple_snail','trapdoor_snail','bladder_snail','pond_snail','ivory_mystery','gold_mystery','chocolate_rabbit_snail','winged_nerite','blue_dream_shrimp','yellow_shrimp','orange_sakura_shrimp','green_jade_shrimp','black_rose_shrimp','bloody_mary_shrimp','orange_rili_shrimp','red_rili_shrimp','blue_rili_shrimp','chocolate_shrimp','blue_bolt_shrimp','black_king_kong_shrimp','shadow_panda_shrimp','pinto_shrimp','super_tiger_shrimp','blue_tiger_shrimp','orange_tiger_shrimp','red_fancy_tiger_shrimp','vampire_shrimp','whisker_shrimp','babaulti_shrimp','malawa_shrimp','sulawesi_cardinal_shrimp','rubber_lip_pleco','clown_pleco','albino_bristlenose_pleco','longfin_bristlenose_pleco','parotocinclus','pitbull_pleco','whiptail_catfish','twig_catfish','snowball_pleco','zebra_pleco','tiger_pleco','gold_nugget_pleco','blue_phantom_pleco','green_phantom_pleco','blue_eyed_pleco','chocolate_pleco','spotted_pleco','sailfin_pleco','royal_pleco','sewellia_loach','gastromyzon_loach','reticulated_hillstream_loach','reticulated_hillstream','chinese_algae_eater','rosy_loach'];
 var _z_all     = ['goldfish','african_dwarf_frog','red_eared_slider','indian_flapshell','painted_turtle'];
 _z_surface.forEach(function(k){ if(SP[k]) SP[k].zone='surface'; });
 _z_bottom.forEach(function(k){  if(SP[k]) SP[k].zone='bottom'; });
@@ -1579,10 +1579,10 @@ var DIET_MAP = {
   kuhli_loach:'bottom', clown_loach:'bottom',
   // Algae eaters
   otocinclus:'algae', hillstream_loach:'algae',
-  bristlenose_pleco:'algae', rubber_pleco:'algae', sailfin_pleco:'algae',
+  bristlenose_pleco:'algae', rubber_lip_pleco:'algae', sailfin_pleco:'algae',
   // Carnivores
   betta:'carnivore', discus:'carnivore', oscar:'carnivore',
-  flowerhorn:'carnivore', convict_cichlid:'carnivore',
+  convict_cichlid:'carnivore',
   firemouth_cichlid:'carnivore', african_cichlid:'carnivore',
   peacock_cichlid:'carnivore', ram_cichlid:'carnivore',
   dwarf_puffer:'carnivore',
@@ -2307,7 +2307,7 @@ function get_qt_complete_s(ud, local_date) {
     var da = new Date(s.qt_start + 'T00:00:00Z');
     var db = new Date(local_date + 'T00:00:00Z');
     var elapsed = Math.round((db - da) / 86400000);
-    if (elapsed !== qt_days) return;
+    if (elapsed < qt_days) return;
     var tank = tank_map[s.tank_id];
     if (tank && tank.is_qt) {
       alerts.push({name: s.display_name || s.species_id, tank: tank.name});
@@ -2454,8 +2454,9 @@ const APP_HTML = `<!DOCTYPE html>
 <style>
 :root {
   --deep:#0a2342; --mid:#1a6b8a; --surf:#4db8d4; --accent:#7fffd4;
-  --bg:#f0f8ff; --card:#fff; --text:#1a2333; --muted:#6b7a8d;
-  --ok:#3ab87a; --warn:#e8a838; --danger:#e05252;
+  --bg:#f0f8ff; --bg2:#f4f6fa; --card:#fff; --text:#1a2333; --muted:#6b7a8d;
+  --ok:#3ab87a; --warn:#e8a838; --danger:#e05252; --red:#e05252;
+  --border:#e0e6ee;
   --r:8px; --sh:0 2px 8px rgba(0,0,0,.10);
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -3095,7 +3096,6 @@ function sub_edit_stock(e) {
 }
 
 // ===== FERTILIZERS =====
-var _fert_gal = 0;
 var _cal_year = null, _cal_month = null, _cal_sel = null;
 function add_fert(tid, preset, name, notes, automated, dose_ml) {
   var d = ld();
@@ -3420,7 +3420,6 @@ function upd_res_total() {
   total += parseFloat(water_inp && water_inp.value) || 0;
   var daily = parseFloat(daily_inp && daily_inp.value) || 0;
   var doses = daily > 0 ? Math.floor(total / daily) : null;
-  var dow = [];
   var dow = rd_dow_btns();
   var suffix = '';
   if (doses !== null) {
@@ -3689,14 +3688,12 @@ function sub_topup_reservoir() {
 }
 // ===== RESERVOIR CALCULATOR =====
 var _calc_fert_opts = '';
-var _calc_row_n = 0;
 
 function do_reservoir_calc(id) {
   var d = ld(), tid = at();
   var tank_ferts = d.ferts.filter(function(f){ return f.tank_id === tid; });
   _calc_fert_opts = '<option value="">-- select --</option>' +
     tank_ferts.map(function(f){ return '<option value="' + f.id + '">' + esc(f.name) + '</option>'; }).join('');
-  _calc_row_n = 0;
 
   var res_opts = (d.reservoirs || []).filter(function(r){ return r.tank_id === tid; })
     .map(function(r){
@@ -3787,7 +3784,6 @@ function upd_calc_res_info() {
 }
 
 function add_calc_row() {
-  _calc_row_n++;
   var row = document.createElement('div');
   row.className = 'calc_ing_row';
   row.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px';
@@ -3934,13 +3930,6 @@ function del_task(id) {
   if (!confirm('Delete "' + (item ? item.name : 'this task') + '"? Cannot be undone.')) return;
   d.tasks = d.tasks.filter(function(x){return x.id!==id;});
   d.ferts = (d.ferts||[]).map(function(f){ return f.task_id === id ? Object.assign({}, f, {task_id:null}) : f; });
-  sv(d);
-}
-function mark_done(id) {
-  var d = ld(), today = today_str();
-  d.tasks = d.tasks.map(function(t) {
-    return t.id === id ? Object.assign({}, t, {last_done:today, next_due: t.dow && t.dow.length ? next_due_dow(today, t.dow) : next_due(today, t.freq), snooze_fire_at: null}) : t;
-  });
   sv(d);
 }
 function mark_done_prompt(id) {
@@ -4210,29 +4199,6 @@ function get_zone_mult(tid) {
   });
   var zc = Object.keys(zones).length;
   return zc >= 3 ? 1.3 : zc === 2 ? 1.15 : 1.0;
-}
-function calc_footprint_ratio(tid) {
-  var d = ld();
-  var tank = d.tanks.find(function(t){ return t.id === tid; }); if (!tank) return null;
-  var len = tank.length_cm, wid = tank.width_cm;
-  if (!len || !wid) return null;
-  var fp = (len / 2.54) * (wid / 2.54);
-  var sp_all = get_sp(d, tid), zone_demand = {surface:0, mid:0, bottom:0};
-  d.stock.filter(function(x){ return x.tank_id === tid && !x.preview; }).forEach(function(s) {
-    var sp = sp_all[s.species_id]; if (!sp || sp.inv) return;
-    var sz = sp.size_in || 2;
-    var act_mult = sp.activity === 'high' ? 1.4 : sp.activity === 'low' ? 0.7 : 1.0;
-    var demand = sz * sz * act_mult * s.qty;
-    var z = sp.zone || 'mid';
-    if (z === 'all') { zone_demand.surface += demand/3; zone_demand.mid += demand/3; zone_demand.bottom += demand/3; }
-    else zone_demand[z] = (zone_demand[z] || 0) + demand;
-  });
-  var zone_cap = {surface: fp * 0.25, mid: fp * 0.50, bottom: fp * 0.25};
-  var max_ratio = 0;
-  ['surface','mid','bottom'].forEach(function(z) {
-    if (zone_demand[z] > 0) max_ratio = Math.max(max_ratio, zone_demand[z] / zone_cap[z]);
-  });
-  return Math.round(max_ratio * 100) / 100;
 }
 function max_space(gallons, substrate_liters, zone_mult) {
   var sub_gal = (substrate_liters || 0) / 3.78541;
@@ -4602,7 +4568,6 @@ async function toggle_push() {
 function esc(s) {
   return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : '';
 }
-function nv(v) { return (v !== null && v !== undefined) ? v : '&mdash;'; }
 function fg(lbl, inp_html) { return '<div class="fg"><label>' + lbl + '</label>' + inp_html + '</div>'; }
 function no_tank() {
   return '<div class="empty-s"><h2>No Tank Selected</h2><p>Add a tank using the button in the top bar.</p>' +
@@ -5415,8 +5380,6 @@ async function r_dash() {
          '<button class="btn bp bs" onclick="req_notif()" style="white-space:nowrap;font-size:12px">Enable Notifications</button></div>';
   }
 
-  var has_real_data = d.tanks.filter(function(t){return !t.preview;}).length > 0;
-
   // Today panel — overdue + due tasks with inline Mark Done
   var today_tasks = overdue.concat(due_today);
   if (today_tasks.length > 0) {
@@ -6204,12 +6167,6 @@ function export_wlog_csv(tid) {
   var has_kh_csv = entries.some(function(e){ return e.kh !== null && e.kh !== undefined; });
   var has_uia = entries.some(function(e){ return calc_uia(e.ammonia, e.ph, e.temp_f) !== null; });
   var use_c = get_pref().temp === 'C';
-  function csv_val(v) {
-    if (v === null || v === undefined) return '';
-    var s = String(v);
-    if (s.indexOf(',') !== -1 || s.indexOf('"') !== -1) return '"' + s.replace(/"/g, '""') + '"';
-    return s;
-  }
   var cols = ['Date'];
   if (has_therm) cols.push('Temp (' + (use_c ? 'C' : 'F') + ')');
   cols.push('NH3 TAN (ppm)');
@@ -6678,8 +6635,7 @@ function calc_wc() {
   var lit = Math.round(gal * 3.78541 * 10) / 10;
   var primary = get_pref().vol === 'L' ? lit + ' L' : gal + ' gal';
   var secondary = get_pref().vol === 'L' ? gal + ' gal' : lit + ' L';
-  var eff_note = '';
-  res_el.innerHTML = 'Remove <strong>' + primary + '</strong> (' + secondary + ') &mdash; treat replacement water with dechlorinator before adding.' + eff_note;
+  res_el.innerHTML = 'Remove <strong>' + primary + '</strong> (' + secondary + ') &mdash; treat replacement water with dechlorinator before adding.';
 }
 function calc_dose() {
   var prod_el = document.getElementById('dose_prod');
@@ -8438,9 +8394,6 @@ function filter_stock_all() {
   upd_stock_compat(species_sel);
 }
 
-function filter_stock_level(sel) { filter_stock_all(); }
-function filter_stock_heater(sel) { filter_stock_all(); }
-
 function do_add_stock() {
   var td = today_str(), d = ld(), tid = at();
   var tank = d.tanks.find(function(t){ return t.id === tid; });
@@ -9684,7 +9637,7 @@ function r_tools() {
   // h += ... (blend calculator card) ...
 
   el.innerHTML = h;
-  calc_wc(); calc_dose(); calc_gh(); calc_kh(); calc_blend();
+  calc_wc(); calc_dose(); calc_gh(); calc_kh();
 }
 
 // ===== APP CORE =====
@@ -10636,8 +10589,8 @@ async function post_auth_init() {
       var task_name = 'Dose ' + f.name + (f.dose_ml ? ' — ' + f.dose_ml + ' ml' : '');
       if (!_md.tasks) _md.tasks = [];
       var new_id = gid();
-      var nd = f.dow && f.dow.length ? next_due_dow(today_str(), f.dow) : next_due(today_str(), f.freq_days || 7);
-      _md.tasks.push({id:new_id, tank_id:f.tank_id, type:'Fertilizer', name:task_name, freq:f.dow?null:f.freq_days||7, dow:f.dow||null, last_done:today_str(), next_due:nd, notes:'Fertilizer dose', notify:'on_day', notify_min:480});
+      var nd = f.dow && f.dow.length ? next_due_dow(today_str(), f.dow) : next_due(today_str(), 7);
+      _md.tasks.push({id:new_id, tank_id:f.tank_id, type:'Fertilizer', name:task_name, freq:7, dow:f.dow||null, last_done:today_str(), next_due:nd, notes:'Fertilizer dose', notify:'on_day', notify_min:480});
       f.task_id = new_id;
       _changed = true;
     }
@@ -10786,6 +10739,8 @@ document.addEventListener('click', function(e) {
 
 function do_logout() {
   _aq = null;
+  _last_load = 0;
+  if (_sync_timer) { clearTimeout(_sync_timer); _sync_timer = null; }
   localStorage.removeItem('aq_token');
   localStorage.removeItem('aq_uname');
   show_auth_screen();
