@@ -3502,6 +3502,11 @@ function do_edit_reservoir(id) {
     '<div id="res_ingredients" style="margin-bottom:6px"></div>' +
     '<button type="button" class="btn bg bs" style="font-size:12px" onclick="add_res_ingredient()">+ Add fertilizer</button>' +
     '<div style="font-size:12px;color:var(--muted);margin-top:4px">New ingredients will be added to the existing recipe and reflected in the current reservoir.</div></div>' +
+    '<div class="fg"><label>Add water (ml)</label>' +
+    '<div style="display:flex;gap:8px;align-items:center">' +
+    '<input type="number" name="res_water_ml" step="0.1" min="0" placeholder="0" style="width:80px" oninput="upd_res_total()"> ml' +
+    ' <span id="res_total_lbl" style="color:var(--muted);font-style:italic"></span></div>' +
+    '<div style="font-size:12px;color:var(--muted);margin-top:4px">Adds water to current volume and updates the recipe dilution.</div></div>' +
     '<div class="fg"><label>Dose per application</label>' +
     '<div style="display:flex;gap:8px;align-items:center">' +
     '<input type="number" name="res_daily_ml" step="0.1" min="0.1" value="' + (r.daily_dose_ml||'') + '" required style="width:70px" oninput="upd_res_total()"> ml/dose' +
@@ -3534,16 +3539,18 @@ function sub_edit_reservoir() {
       else { seen[fid] = {fert_id: fid, concentrate_ml: ml}; ingredients.push(seen[fid]); }
     }
   });
+  var new_water = parseFloat(f.res_water_ml ? f.res_water_ml.value : '0') || 0;
   var daily_ml = parseFloat(f.res_daily_ml.value) || 0;
   var timer_sec = parseInt(f.res_timer_sec.value) || 0;
   var timer_min = parseInt(f.res_timer_min.value) || 600;
   var dose_dow = rd_dow_btns(f);
   var rem = reservoir_remaining(r_orig);
   var cur_remaining = rem ? rem.remaining_ml : (r_orig.snapshot_ml || 0);
-  var snapshot_ml = cur_remaining + new_ml;
+  var snapshot_ml = cur_remaining + new_ml + new_water;
   d.reservoirs = d.reservoirs.map(function(r) {
     if (r.id !== id) return r;
     return Object.assign({}, r, {name: name, ingredients: ingredients,
+      water_ml: (r_orig.water_ml||0) + new_water,
       daily_dose_ml: daily_ml, timer_sec: timer_sec, timer_min: timer_min,
       dose_dow: dose_dow, snapshot_ml: snapshot_ml, snapshot_date: today_str()});
   });
@@ -9681,10 +9688,7 @@ function calc_tk_kh() {
 }
 function render_tab() {
   upd_prev_bar();
-  var on_life = cur_tab === 'life';
-  var df = document.getElementById('diag_fab'), rf = document.getElementById('rec_fab');
-  if (df) df.style.display = on_life ? 'flex' : 'none';
-  if (rf) rf.style.display = on_life ? 'flex' : 'none';
+  upd_fabs();
   if      (cur_tab === 'dash')  r_dash();
   else if (cur_tab === 'life')  r_life();
   else if (cur_tab === 'wlog')  r_wlog();
@@ -9837,6 +9841,22 @@ var SOS_CARDS = {
   }
 };
 var _sos_key = null;
+var _fabs_visible = false;
+function upd_fabs() {
+  var on_life = cur_tab === 'life';
+  var sf = document.getElementById('sos_fab');
+  var df = document.getElementById('diag_fab');
+  var rf = document.getElementById('rec_fab');
+  var tb = document.getElementById('fab_toggle');
+  if (sf) sf.style.display = _fabs_visible ? 'flex' : 'none';
+  if (df) df.style.display = (_fabs_visible && on_life) ? 'flex' : 'none';
+  if (rf) rf.style.display = (_fabs_visible && on_life) ? 'flex' : 'none';
+  if (tb) tb.innerHTML = _fabs_visible ? '&#x2715;' : '&#x2630;';
+}
+function tog_fabs() {
+  _fabs_visible = !_fabs_visible;
+  upd_fabs();
+}
 function open_sos() {
   var el = document.getElementById('sos_wiz');
   el.style.display = 'flex'; sos_step(0, null);
@@ -10714,8 +10734,8 @@ document.addEventListener('visibilitychange', function() {
 });
 window.addEventListener('DOMContentLoaded', startup);
 <\/script>
-<button id="diag_fab" onclick="open_diag_wizard()" style="position:fixed;bottom:calc(env(safe-area-inset-bottom) + 88px);right:20px;z-index:910;background:#e85d4a;color:#fff;border:none;border-radius:28px;padding:0 18px;height:52px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;display:none;align-items:center;gap:8px;white-space:nowrap">&#x1F52C; Diagnose</button>
-<div id="diag_wiz" style="display:none;position:fixed;top:0;right:0;bottom:0;width:100%;max-width:400px;background:#fff;box-shadow:-4px 0 32px rgba(0,0,0,.18);z-index:920;flex-direction:column">
+<button id="diag_fab" onclick="open_diag_wizard()" style="position:fixed;bottom:calc(env(safe-area-inset-bottom) + 216px);left:20px;z-index:910;background:#e85d4a;color:#fff;border:none;border-radius:28px;padding:0 18px;height:52px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;display:none;align-items:center;gap:8px;white-space:nowrap">&#x1F52C; Diagnose</button>
+<div id="diag_wiz" style="display:none;position:fixed;top:0;left:0;bottom:0;width:100%;max-width:400px;background:#fff;box-shadow:4px 0 32px rgba(0,0,0,.18);z-index:920;flex-direction:column">
   <div style="background:#c0392b;color:#fff;padding:14px 16px;padding-top:calc(env(safe-area-inset-top) + 14px);display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
     <div style="font-size:15px;font-weight:700">&#x1F52C; Diagnose</div>
     <button onclick="close_diag_wizard()" style="background:rgba(255,255,255,.2);border:none;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:8px 12px;border-radius:6px;touch-action:manipulation">&#x2715;</button>
@@ -10723,8 +10743,8 @@ window.addEventListener('DOMContentLoaded', startup);
   <div id="diag_wiz_body" style="flex:1;overflow-y:auto;padding:16px"></div>
   <div id="diag_wiz_foot" style="padding:12px 16px;border-top:1px solid #eee;display:flex;gap:8px;flex-shrink:0"></div>
 </div>
-<button id="rec_fab" onclick="open_rec_wizard()" style="position:fixed;bottom:calc(env(safe-area-inset-bottom) + 24px);right:20px;z-index:910;background:#4db8d4;color:#fff;border:none;border-radius:28px;padding:0 18px;height:52px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;display:none;align-items:center;gap:8px;white-space:nowrap">&#x1F4AC; What can I add?</button>
-<div id="rec_wiz" style="display:none;position:fixed;top:0;right:0;bottom:0;width:100%;max-width:400px;background:#fff;box-shadow:-4px 0 32px rgba(0,0,0,.18);z-index:920;flex-direction:column">
+<button id="rec_fab" onclick="open_rec_wizard()" style="position:fixed;bottom:calc(env(safe-area-inset-bottom) + 152px);left:20px;z-index:910;background:#4db8d4;color:#fff;border:none;border-radius:28px;padding:0 18px;height:52px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;display:none;align-items:center;gap:8px;white-space:nowrap">&#x1F4AC; What can I add?</button>
+<div id="rec_wiz" style="display:none;position:fixed;top:0;left:0;bottom:0;width:100%;max-width:400px;background:#fff;box-shadow:4px 0 32px rgba(0,0,0,.18);z-index:920;flex-direction:column">
   <div style="background:var(--deep);color:#fff;padding:14px 16px;padding-top:calc(env(safe-area-inset-top) + 14px);display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
     <div style="font-size:15px;font-weight:700">&#x1F4AC; What can I add?</div>
     <button onclick="close_rec_wizard()" style="background:rgba(255,255,255,.2);border:none;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:8px 12px;border-radius:6px;touch-action:manipulation">&#x2715;</button>
@@ -10736,7 +10756,8 @@ window.addEventListener('DOMContentLoaded', startup);
   <div id="onb_body" style="flex:1;padding:24px 20px;max-width:420px;margin:0 auto;width:100%;box-sizing:border-box"></div>
   <div id="onb_foot" style="padding:12px 16px;border-top:1px solid #eee;display:flex;gap:8px;max-width:420px;margin:0 auto;width:100%;box-sizing:border-box"></div>
 </div>
-<button id="sos_fab" onclick="open_sos()" style="position:fixed;bottom:calc(env(safe-area-inset-bottom) + 24px);left:20px;z-index:910;background:#e05252;color:#fff;border:none;border-radius:28px;padding:0 18px;height:52px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;gap:8px">&#x26A0; Help</button>
+<button id="fab_toggle" onclick="tog_fabs()" style="position:fixed;bottom:calc(env(safe-area-inset-bottom) + 24px);left:20px;z-index:920;background:#1a6898;color:#fff;border:none;border-radius:50%;width:52px;height:52px;font-size:20px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">&#x2630;</button>
+<button id="sos_fab" onclick="open_sos()" style="position:fixed;bottom:calc(env(safe-area-inset-bottom) + 88px);left:20px;z-index:910;background:#e05252;color:#fff;border:none;border-radius:28px;padding:0 18px;height:52px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;display:none;align-items:center;gap:8px">&#x26A0; Help</button>
 <div id="sos_wiz" style="display:none;position:fixed;top:0;left:0;bottom:0;width:100%;max-width:400px;background:#fff;box-shadow:4px 0 32px rgba(0,0,0,.18);z-index:920;flex-direction:column">
   <div style="background:#c0392b;color:#fff;padding:14px 16px;padding-top:calc(env(safe-area-inset-top) + 14px);display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
     <div style="font-size:15px;font-weight:700">&#x26A0; Emergency Help</div>
