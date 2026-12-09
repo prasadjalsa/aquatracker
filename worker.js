@@ -3310,6 +3310,7 @@ function reservoir_remaining(r) {
 }
 // ===== RESERVOIRS =====
 var _res_fert_opts = '';
+var _res_edit_pending = null;
 function add_reservoir(tid, name, ingredients, water_ml, daily_dose_ml, timer_sec, timer_min, snapshot_ml, dose_dow) {
   var d = ld();
   var total = ingredients.reduce(function(s,x){return s+(x.concentrate_ml||0);},0) + (water_ml||0);
@@ -3481,32 +3482,46 @@ function do_edit_reservoir(id) {
   var cur_ml = rem ? rem.remaining_ml : (r.snapshot_ml || 0);
   var total = reservoir_total_ml(r);
 
+  // Build per-ingredient breakdown: recipe | remaining now | per dose
+  var hdr = '<div style="display:grid;grid-template-columns:1fr 70px 70px 70px;gap:4px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:0 8px 4px">' +
+    '<span>Ingredient</span><span style="text-align:right">Recipe</span><span style="text-align:right">In tank</span><span style="text-align:right">Per dose</span></div>';
   var existing_rows = (r.ingredients||[]).map(function(ing){
     var f = d.ferts.find(function(x){ return x.id === ing.fert_id; });
-    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:var(--bg2);border-radius:4px;margin-bottom:4px;font-size:13px">' +
-      '<span>' + esc(f ? f.name : 'Unknown') + '</span>' +
-      '<span style="font-weight:600;color:var(--muted)">' + ing.concentrate_ml + ' ml</span></div>';
+    var in_tank = total > 0 ? Math.round(cur_ml * ing.concentrate_ml / total * 10) / 10 : '—';
+    var per_dose = total > 0 ? Math.round((r.daily_dose_ml||0) * ing.concentrate_ml / total * 10) / 10 : '—';
+    return '<div style="display:grid;grid-template-columns:1fr 70px 70px 70px;gap:4px;align-items:center;padding:4px 8px;background:var(--bg2);border-radius:4px;margin-bottom:3px;font-size:13px">' +
+      '<span style="font-weight:600">' + esc(f ? f.name : 'Unknown') + '</span>' +
+      '<span style="text-align:right;color:var(--muted)">' + ing.concentrate_ml + ' ml</span>' +
+      '<span style="text-align:right;color:#3a7bd5;font-weight:600">' + in_tank + ' ml</span>' +
+      '<span style="text-align:right;color:#2a9d58;font-weight:600">' + per_dose + ' ml</span></div>';
   }).join('');
   if (r.water_ml) {
-    existing_rows += '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:var(--bg2);border-radius:4px;margin-bottom:4px;font-size:13px">' +
+    var w_in_tank = total > 0 ? Math.round(cur_ml * r.water_ml / total * 10) / 10 : '—';
+    var w_per_dose = total > 0 ? Math.round((r.daily_dose_ml||0) * r.water_ml / total * 10) / 10 : '—';
+    existing_rows += '<div style="display:grid;grid-template-columns:1fr 70px 70px 70px;gap:4px;align-items:center;padding:4px 8px;background:var(--bg2);border-radius:4px;margin-bottom:3px;font-size:13px">' +
       '<span style="color:var(--muted)">Water (dilution)</span>' +
-      '<span style="font-weight:600;color:var(--muted)">' + r.water_ml + ' ml</span></div>';
+      '<span style="text-align:right;color:var(--muted)">' + r.water_ml + ' ml</span>' +
+      '<span style="text-align:right;color:#3a7bd5;font-weight:600">' + w_in_tank + ' ml</span>' +
+      '<span style="text-align:right;color:#2a9d58;font-weight:600">' + w_per_dose + ' ml</span></div>';
   }
+  var total_row = '<div style="display:grid;grid-template-columns:1fr 70px 70px 70px;gap:4px;padding:4px 8px;border-top:1px solid #dde;margin-top:2px;font-size:12px;font-weight:700">' +
+    '<span style="color:var(--muted)">Total</span>' +
+    '<span style="text-align:right">' + total + ' ml</span>' +
+    '<span style="text-align:right;color:#3a7bd5">' + cur_ml + ' ml</span>' +
+    '<span style="text-align:right;color:#2a9d58">' + (r.daily_dose_ml||'—') + ' ml</span></div>';
 
   var h = '<div class="card"><div class="ctitle">Edit Reservoir</div>' +
-    '<p style="font-size:12px;color:var(--muted);margin-bottom:8px">Currently ' + cur_ml + ' ml remaining.</p>' +
     '<form id="res_edit_frm" onsubmit="event.preventDefault();sub_edit_reservoir()" data-id="' + r.id + '">' +
     fg('Name', '<input type="text" name="res_name" value="' + esc(r.name) + '" required style="width:200px">') +
-    '<div class="fg"><label>Current recipe</label>' + existing_rows + '</div>' +
-    '<div class="fg"><label>Add new fertilizer</label>' +
+    '<div class="fg"><label>Current contents</label>' + hdr + existing_rows + total_row + '</div>' +
+    '<div class="fg"><label>Add fertilizer</label>' +
     '<div id="res_ingredients" style="margin-bottom:6px"></div>' +
     '<button type="button" class="btn bg bs" style="font-size:12px" onclick="add_res_ingredient()">+ Add fertilizer</button>' +
-    '<div style="font-size:12px;color:var(--muted);margin-top:4px">New ingredients will be added to the existing recipe and reflected in the current reservoir.</div></div>' +
+    '<div style="font-size:12px;color:var(--muted);margin-top:4px">New amounts are added to the existing recipe and current volume.</div></div>' +
     '<div class="fg"><label>Add water (ml)</label>' +
     '<div style="display:flex;gap:8px;align-items:center">' +
     '<input type="number" name="res_water_ml" step="0.1" min="0" placeholder="0" style="width:80px" oninput="upd_res_total()"> ml' +
-    ' <span id="res_total_lbl" style="color:var(--muted);font-style:italic"></span></div>' +
-    '<div style="font-size:12px;color:var(--muted);margin-top:4px">Adds water to current volume and updates the recipe dilution.</div></div>' +
+    '<div style="font-size:12px;color:var(--muted)">Adds to current volume and updates dilution ratio.</div></div></div>' +
     '<div class="fg"><label>Dose per application</label>' +
     '<div style="display:flex;gap:8px;align-items:center">' +
     '<input type="number" name="res_daily_ml" step="0.1" min="0.1" value="' + (r.daily_dose_ml||'') + '" required style="width:70px" oninput="upd_res_total()"> ml/dose' +
@@ -3516,7 +3531,7 @@ function do_edit_reservoir(id) {
     ' <select name="res_timer_min">' + mk_time_opts(r.timer_min||600) + '</select></div></div>' +
     '<div class="fg"><label>Dose days</label>' + mk_dow_btns(r.dose_dow) +
     '<div style="font-size:12px;color:var(--muted);margin-top:6px">Leave all unselected to dose daily</div></div>' +
-    '<div style="text-align:right;margin-top:12px"><button type="button" class="btn bg bs" onclick="cm()">Cancel</button> <button type="submit" class="btn bp bs">Save</button></div>' +
+    '<div style="text-align:right;margin-top:12px"><button type="button" class="btn bg bs" onclick="cm()">Cancel</button> <button type="submit" class="btn bp bs">Review &amp; Save</button></div>' +
     '</form></div>';
   om(h);
 }
@@ -3547,14 +3562,58 @@ function sub_edit_reservoir() {
   var rem = reservoir_remaining(r_orig);
   var cur_remaining = rem ? rem.remaining_ml : (r_orig.snapshot_ml || 0);
   var snapshot_ml = cur_remaining + new_ml + new_water;
+  var new_water_ml = (r_orig.water_ml||0) + new_water;
+  // Compute new total for per-ingredient breakdown in confirmation
+  var new_total = ingredients.reduce(function(s,x){return s+(x.concentrate_ml||0);},0) + new_water_ml;
+  // Build confirmation breakdown
+  var ferts_map = {};
+  (d.ferts||[]).forEach(function(x){ ferts_map[x.id] = x.name; });
+  var hdr = '<div style="display:grid;grid-template-columns:1fr 75px 75px;gap:4px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:0 8px 4px">' +
+    '<span>Ingredient</span><span style="text-align:right">In reservoir</span><span style="text-align:right">Per dose</span></div>';
+  var rows = ingredients.map(function(ing){
+    var nm = esc(ferts_map[ing.fert_id] || 'Unknown');
+    var in_res = new_total > 0 ? Math.round(snapshot_ml * ing.concentrate_ml / new_total * 10) / 10 : '—';
+    var per_dose = new_total > 0 ? Math.round(daily_ml * ing.concentrate_ml / new_total * 10) / 10 : '—';
+    return '<div style="display:grid;grid-template-columns:1fr 75px 75px;gap:4px;align-items:center;padding:4px 8px;background:var(--bg2);border-radius:4px;margin-bottom:3px;font-size:13px">' +
+      '<span style="font-weight:600">' + nm + '</span>' +
+      '<span style="text-align:right;color:#3a7bd5;font-weight:600">' + in_res + ' ml</span>' +
+      '<span style="text-align:right;color:#2a9d58;font-weight:600">' + per_dose + ' ml</span></div>';
+  }).join('');
+  if (new_water_ml > 0) {
+    var w_in_res = new_total > 0 ? Math.round(snapshot_ml * new_water_ml / new_total * 10) / 10 : '—';
+    var w_per_dose = new_total > 0 ? Math.round(daily_ml * new_water_ml / new_total * 10) / 10 : '—';
+    rows += '<div style="display:grid;grid-template-columns:1fr 75px 75px;gap:4px;align-items:center;padding:4px 8px;background:var(--bg2);border-radius:4px;margin-bottom:3px;font-size:13px">' +
+      '<span style="color:var(--muted)">Water (dilution)</span>' +
+      '<span style="text-align:right;color:#3a7bd5;font-weight:600">' + w_in_res + ' ml</span>' +
+      '<span style="text-align:right;color:#2a9d58;font-weight:600">' + w_per_dose + ' ml</span></div>';
+  }
+  var total_row = '<div style="display:grid;grid-template-columns:1fr 75px 75px;gap:4px;padding:5px 8px;border-top:1px solid #dde;margin-top:2px;font-size:12px;font-weight:700">' +
+    '<span style="color:var(--muted)">Total</span>' +
+    '<span style="text-align:right;color:#3a7bd5">' + Math.round(snapshot_ml * 10) / 10 + ' ml</span>' +
+    '<span style="text-align:right;color:#2a9d58">' + daily_ml + ' ml</span></div>';
+  var names_text = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var sched_text = dose_dow.length ? dose_dow.map(function(i){ return names_text[i]; }).join('/') : 'daily';
+  // Store the pending update
   d.reservoirs = d.reservoirs.map(function(r) {
     if (r.id !== id) return r;
     return Object.assign({}, r, {name: name, ingredients: ingredients,
-      water_ml: (r_orig.water_ml||0) + new_water,
+      water_ml: new_water_ml,
       daily_dose_ml: daily_ml, timer_sec: timer_sec, timer_min: timer_min,
       dose_dow: dose_dow, snapshot_ml: snapshot_ml, snapshot_date: today_str()});
   });
-  sv(d); cm(); r_life();
+  _res_edit_pending = d;
+  // Show confirmation
+  om('<div class="card"><div class="ctitle">Confirm Save — ' + esc(name) + '</div>' +
+    '<p style="font-size:12px;color:var(--muted);margin-bottom:10px">Doses <strong>' + daily_ml + ' ml</strong> ' + sched_text + '. After saving:</p>' +
+    hdr + rows + total_row +
+    '<div class="mact"><button class="btn bg" onclick="cm()">Cancel</button>' +
+    '<button class="btn bp" onclick="confirm_res_edit()">Save</button></div></div>');
+}
+function confirm_res_edit() {
+  if (!_res_edit_pending) return;
+  sv(_res_edit_pending);
+  _res_edit_pending = null;
+  cm(); r_life();
 }
 function do_topup_reservoir(id) {
   var d = ld(), r = d.reservoirs.find(function(x){return x.id===id;}); if (!r) return;
