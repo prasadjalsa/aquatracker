@@ -2655,11 +2655,6 @@ function add_custom_sp(sp_id, name, type, tmin, tmax, pmin, pmax, gmin, gmax, si
     level:level||'Beginner', note:note||'', zone:zone||'mid', activity:activity||'medium', custom:true};
   sv(d);
 }
-function del_custom_sp(sp_id) {
-  var d = ld(), sp = d.custom_sp[sp_id];
-  if (!confirm('Delete custom species "' + (sp ? sp.name : sp_id) + '"? Any livestock using it will lose species data. Cannot be undone.')) return;
-  delete d.custom_sp[sp_id]; sv(d); r_life();
-}
 function gid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function at() { return localStorage.getItem('aq_at') || ''; }
 function sat(id) { localStorage.setItem('aq_at', id); }
