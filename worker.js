@@ -4008,6 +4008,16 @@ function snooze_task(id, hours) {
 }
 function del_mlog(id) {
   var d = ld();
+  var entry = (d.maint_log || []).find(function(x){ return x.id === id; });
+  if (entry && entry.res_id && entry.res_dose_ml > 0) {
+    d.reservoirs = (d.reservoirs || []).map(function(r) {
+      if (r.id !== entry.res_id) return r;
+      var rem = reservoir_remaining(r);
+      var cur_ml = rem ? rem.remaining_ml : (r.snapshot_ml || 0);
+      var restored = Math.round((cur_ml + entry.res_dose_ml) * 10) / 10;
+      return Object.assign({}, r, {snapshot_ml: restored, snapshot_date: today_str()});
+    });
+  }
   d.maint_log = (d.maint_log || []).filter(function(x){ return x.id !== id; });
   sv(d); r_maint();
 }
@@ -4137,6 +4147,9 @@ function sub_add_mlog(e) {
         d.reservoirs = d.reservoirs.map(function(x){
           return x.id===rid ? Object.assign({},x,{snapshot_ml:new_snap, snapshot_date:today_str()}) : x;
         });
+        // store on the log entry so delete can reverse it
+        d.maint_log[d.maint_log.length - 1].res_id = rid;
+        d.maint_log[d.maint_log.length - 1].res_dose_ml = dose_ml;
       }
     }
   }
@@ -6589,7 +6602,11 @@ async function r_maint() {
       var extra_e = day_entries.length - shown_e.length;
       h += '<div style="display:flex;flex-wrap:wrap;gap:2px;margin-top:3px">';
       shown_e.forEach(function(e) {
-        h += '<span style="width:7px;height:7px;border-radius:50%;background:' + mlog_color(e.task_type) + ';display:block"></span>';
+        if (e.skipped) {
+          h += '<span style="width:7px;height:7px;border-radius:50%;border:1.5px solid #bbb;background:transparent;display:block"></span>';
+        } else {
+          h += '<span style="width:7px;height:7px;border-radius:50%;background:' + mlog_color(e.task_type) + ';display:block"></span>';
+        }
       });
       if (extra_e > 0) h += '<span style="font-size:9px;color:var(--muted);line-height:9px">+' + extra_e + '</span>';
       h += '</div>';
