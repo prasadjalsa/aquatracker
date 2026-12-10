@@ -3352,6 +3352,7 @@ function check_reservoir_auto_dose() {
     var new_snapshot = Math.max(0, Math.round((cur_rem - dose) * 10) / 10);
     d.maint_log.push({id:gid(), tank_id:tid, task_id:null,
       task_name:'Auto-dosed: ' + r.name, task_type:'Fertilizer', date:today,
+      res_id:r.id, res_dose_ml:dose,
       notes:(dose ? dose + ' ml dispensed by pump' : 'Automated pump dose')});
     changed = true;
     return Object.assign({}, r, {last_auto_dosed_date:today, snapshot_ml: new_snapshot, snapshot_date: today});
@@ -3382,6 +3383,7 @@ function sub_log_res_dose(e) {
   if (!Array.isArray(d.maint_log)) d.maint_log = [];
   d.maint_log.push({id:gid(), tank_id:r.tank_id, task_id:null,
     task_name:'Dosed: ' + r.name, task_type:'Fertilizer', date:today,
+    res_id:id, res_dose_ml:dose,
     notes:dose + ' ml' + (f.notes.value.trim() ? ' — ' + f.notes.value.trim() : '')});
   var new_remaining = Math.max(0, Math.round((cur - dose) * 10) / 10);
   d.reservoirs = d.reservoirs.map(function(x){
@@ -3967,11 +3969,13 @@ function confirm_mark_done(id) {
   var d = ld();
   var task = d.tasks.find(function(t){ return t.id === id; }); if (!task) { cm(); return; }
   var full_note = parts.join(' — ');
+  var prev_last_done = task.last_done || null;
+  var prev_next_due  = task.next_due  || null;
   d.tasks = d.tasks.map(function(t) {
     return t.id === id ? Object.assign({}, t, {last_done:done_date, next_due: t.dow && t.dow.length ? next_due_dow(done_date, t.dow) : next_due(done_date, t.freq), snooze_fire_at: null}) : t;
   });
   if (!Array.isArray(d.maint_log)) d.maint_log = [];
-  var ml_entry = {id:gid(), tank_id:task.tank_id, task_id:id, task_name:task.name, task_type:task.type, date:done_date, notes:full_note};
+  var ml_entry = {id:gid(), tank_id:task.tank_id, task_id:id, task_name:task.name, task_type:task.type, date:done_date, notes:full_note, prev_last_done:prev_last_done, prev_next_due:prev_next_due};
   if (cost_el && cost_el.value) ml_entry.cost = parseFloat(cost_el.value) || 0;
   d.maint_log.push(ml_entry);
   sv(d); cm(); r_maint();
@@ -3981,11 +3985,13 @@ function confirm_skip_task(id) {
   var note = note_el ? note_el.value.trim() : '';
   var d = ld(), today = today_str();
   var task = d.tasks.find(function(t){ return t.id === id; }); if (!task) { cm(); return; }
+  var prev_last_done = task.last_done || null;
+  var prev_next_due  = task.next_due  || null;
   d.tasks = d.tasks.map(function(t) {
     return t.id === id ? Object.assign({}, t, {next_due: t.dow && t.dow.length ? next_due_dow(today, t.dow) : next_due(today, t.freq), snooze_fire_at: null}) : t;
   });
   if (!Array.isArray(d.maint_log)) d.maint_log = [];
-  d.maint_log.push({id:gid(), tank_id:task.tank_id, task_id:id, task_name:task.name, task_type:task.type, date:today, notes:note, skipped:true});
+  d.maint_log.push({id:gid(), tank_id:task.tank_id, task_id:id, task_name:task.name, task_type:task.type, date:today, notes:note, skipped:true, prev_last_done:prev_last_done, prev_next_due:prev_next_due});
   sv(d); cm(); r_maint();
 }
 function do_snooze_task(id) {
@@ -4016,6 +4022,12 @@ function del_mlog(id) {
       var cur_ml = rem ? rem.remaining_ml : (r.snapshot_ml || 0);
       var restored = Math.round((cur_ml + entry.res_dose_ml) * 10) / 10;
       return Object.assign({}, r, {snapshot_ml: restored, snapshot_date: today_str()});
+    });
+  }
+  if (entry && entry.task_id && entry.prev_next_due) {
+    d.tasks = (d.tasks || []).map(function(t) {
+      if (t.id !== entry.task_id) return t;
+      return Object.assign({}, t, {last_done: entry.prev_last_done || null, next_due: entry.prev_next_due});
     });
   }
   d.maint_log = (d.maint_log || []).filter(function(x){ return x.id !== id; });
