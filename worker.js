@@ -2782,6 +2782,10 @@ function del_tank(id) {
   ['equip','plants','stock','tasks','water','feeding','ferts','reservoirs','maint_log','treatment_log'].forEach(function(k) {
     if (d[k]) d[k] = d[k].filter(function(x) { return x.tank_id !== id; });
   });
+  // clear qt_dest_id references in stock from other tanks pointing to this tank
+  if (d.stock) d.stock = d.stock.map(function(s) {
+    return s.qt_dest_id === id ? Object.assign({}, s, {qt_dest_id: null}) : s;
+  });
   sv(d);
   sat(d.tanks.length ? d.tanks[0].id : '');
 }
