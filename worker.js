@@ -8652,7 +8652,8 @@ function r_howto() {
       'Test NH3 and NO2 48 hours after each addition to confirm the cycle is holding.',
     ].filter(function(x){ return !!x; })) +
     warn_box('Never pour pet store bag water into your tank. Bag water from pet stores may contain ich, velvet, or other pathogens. Net the fish out.') +
-    ok_box('Use the Recommendations tab to check that all your species are compatible before you buy.')
+    ok_box('Use the Recommendations tab to check that all your species are compatible before you buy.') +
+    tip_box('Quarantine is not optional in saltwater. Marine ich (Cryptocaryon) and velvet (Amyloodinium) can wipe out a full tank within days and cannot be treated inside a display reef. Run a bare-bottom QT tank whenever you are stocking new fish. The standard protocol is copper-based medication (Cupramine) for 30 days at a therapeutic level. In this app, create a second tank and mark it as Quarantine in its settings &mdash; the app tracks the countdown and notifies you when the fish is ready to move.')
   );
 
   h += step(5, '#6b7280', '&#x1F504;', 'Routine Maintenance', 'Ongoing — what keeps a reef healthy long-term',
@@ -8669,7 +8670,8 @@ function r_howto() {
     }).join('') +
     '</div>' +
     warn_box('Always top off with RODI water only — never salt water. Evaporation removes water but leaves salt behind. Adding salt water during top-off raises salinity continuously.') +
-    tip_box('The biggest maintenance mistake in saltwater is inconsistent alkalinity (KH). Swings of more than 0.5 dKH per day stress or kill corals. Dose daily or use an auto-doser.')
+    tip_box('The biggest maintenance mistake in saltwater is inconsistent alkalinity (KH). Swings of more than 0.5 dKH per day stress or kill corals. Dose daily or use an auto-doser.') +
+    warn_box('Common saltwater diseases to watch for: small white pepper-like spots = Cryptocaryon (marine ich), gold dust film on body = Amyloodinium (velvet), frayed fins = bacterial infection. Use the Diagnose wizard in this app &mdash; tap the + button at the bottom of the screen &mdash; to get a guided identification and treatment plan.')
   );
 
   // ── Reef Supplementation bonus card ──
@@ -8774,7 +8776,8 @@ function r_howto() {
       'Quarantine new fish in a separate tank for 2&ndash;4 weeks if you can — prevents disease spread',
     ]) +
     warn_box('Never add fish from the pet store bag water into your tank. Net them out or tip the bag sideways and let them swim out. Store bag water can carry disease and parasites.') +
-    ok_box('Use the Recommendations tab in this app to check that all your species parameters overlap before you buy.')
+    ok_box('Use the Recommendations tab in this app to check that all your species parameters overlap before you buy.') +
+    tip_box('Set up a small dedicated quarantine tank (QT) &mdash; even a 10 litre tub with a heater and sponge filter works. Keep new fish there for 2 to 4 weeks before moving them to the display tank. This one habit prevents most disease outbreaks. In this app, create a second tank and mark it as Quarantine in its settings &mdash; the app tracks the countdown and sends a reminder when quarantine is complete.')
   );
 
   // Step 5: Routine Maintenance
@@ -8791,7 +8794,17 @@ function r_howto() {
              '<div style="font-size:12px;line-height:1.8">' + s[2] + '</div></div>';
     }).join('') +
     '</div>' +
-    tip_box('The single biggest mistake new fishkeepers make is skipping water changes. Even in a healthy tank, nitrates build up. Regular partial changes are the foundation of fish health.')
+    tip_box('The single biggest mistake new fishkeepers make is skipping water changes. Even in a healthy tank, nitrates build up. Regular partial changes are the foundation of fish health.') +
+    '<p style="font-size:13px;font-weight:600;margin:12px 0 6px">Feeding your fish</p>' +
+    bullets([
+      'Feed small amounts 1 to 2 times a day &mdash; only what your fish finish within 2 minutes',
+      'Remove uneaten food after 5 minutes to prevent ammonia spikes',
+      'Herbivores (Mollies, Platies, Otos) need green foods: blanched cucumber, zucchini, algae wafers',
+      'Carnivores and omnivores (Bettas, Cichlids, Corydoras) do well on pellets, frozen bloodworm, and brine shrimp',
+      'Fasting once a week helps prevent bloat and keeps digestion healthy',
+      'Log feedings from the Life tab &mdash; the app tracks feeding frequency so you can spot missed days',
+    ]) +
+    warn_box('Signs of disease to check during your fortnightly inspection: white spots on body or fins (ich), clamped fins, grey or gold film (velvet), frayed or red-edged fins (fin rot), bloated belly (dropsy). Use the Diagnose wizard in this app &mdash; tap the + button at the bottom of the screen &mdash; for a guided identification and treatment plan.')
   );
 
   // ── CO2 for Planted Tanks (bonus card) ──
@@ -8819,6 +8832,26 @@ function r_howto() {
   ]);
   h += warn_box('A pH drop of more than 0.3 units overnight usually means CO2 is running too high or the drop checker fluid has lost accuracy and needs replacing.');
   h += tip_box('Wait 2&ndash;4 hours after adjusting BPS before reading the drop checker again &mdash; CO2 takes time to reach a stable level in the water.');
+  h += '</div>';
+
+  // ── GH/KH Water Hardness bonus card ──
+  h += '<div class="card" style="margin-bottom:14px">';
+  h += '<div style="font-size:15px;font-weight:700;margin-bottom:10px">&#x1F4A7; Water Hardness &mdash; GH and KH <span style="background:#1a6b8a;color:#fff;border-radius:4px;font-size:11px;padding:2px 7px;font-weight:600;margin-left:6px;vertical-align:middle">Freshwater</span></div>';
+  h += '<p style="font-size:13px;margin:0 0 10px"><strong>GH (General Hardness)</strong> measures dissolved calcium and magnesium &mdash; it reflects how &ldquo;hard&rdquo; or &ldquo;soft&rdquo; the water is. <strong>KH (Carbonate Hardness)</strong> measures bicarbonate ions and buffers the water against pH swings. Indian municipal tap water is typically hard (GH 10&ndash;20 dGH, KH 8&ndash;15 dKH), which suits livebearers and cichlids perfectly but is too hard for soft-water fish like Discus or Cardinal Tetras.</p>';
+  h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">';
+  h += '<div style="background:#e0f2fe;border-radius:6px;padding:10px"><div style="font-weight:700;font-size:13px;color:#0369a1">Soft Water</div><div style="font-size:12px;color:var(--muted);margin-top:3px">GH 1&ndash;8 dGH<br>Tetras, Discus, Bettas, Apistogramma</div></div>';
+  h += '<div style="background:#ecfdf5;border-radius:6px;padding:10px"><div style="font-weight:700;font-size:13px;color:#065f46">Medium Hard</div><div style="font-size:12px;color:var(--muted);margin-top:3px">GH 8&ndash;15 dGH<br>Community fish, Corydoras, Rainbowfish</div></div>';
+  h += '<div style="background:#fef9c3;border-radius:6px;padding:10px"><div style="font-weight:700;font-size:13px;color:#854d0e">Hard Water</div><div style="font-size:12px;color:var(--muted);margin-top:3px">GH 15+ dGH<br>African Cichlids, Livebearers, Goldfish</div></div>';
+  h += '</div>';
+  h += '<p style="font-size:13px;font-weight:600;margin:0 0 6px">How to adjust water hardness</p>';
+  h += bullets([
+    'To <strong>soften</strong> hard tap water: blend with RO or distilled water. A 50/50 blend roughly halves GH. Remineralise with Seachem Equilibrium or similar to hit your fish target range.',
+    'To <strong>raise GH</strong>: add crushed coral or limestone substrate. These dissolve slowly and buffer GH and KH at the same time.',
+    'To <strong>lower KH</strong>: use RO water or peat filtration. Peat releases tannins that gently acidify and soften the water.',
+    'Indian tap water is usually GH 10&ndash;20 dGH. Test yours once and choose fish that suit it &mdash; livebearers (Mollies, Platies, Guppies) and African Cichlids thrive in hard water without any adjustment.',
+  ]);
+  h += warn_box('Never use pure distilled or RO water directly &mdash; zero-mineral water causes osmotic stress. Always remineralise before adding it to the tank.');
+  h += tip_box('Log GH and KH in the Water Log tab along with your other parameters. The app tracks trends and flags when levels drift outside your species target range.');
   h += '</div>';
   } // end freshwater
 
@@ -8850,8 +8883,8 @@ function r_howto() {
     bullets([
       '<strong>Equipment:</strong> log your filter, heater, light, CO2 system. The app uses filter type to adjust bioload capacity, and heater presence to check if your fish need one.',
       '<strong>Plants:</strong> choose from 20 common species. The app tracks light and CO2 requirements and uses your plant list to filter fish and plant suggestions in Recommendations.',
-      '<strong>Fertilizers:</strong> pick a preset (Seachem Flourish, Easy Green, APT Zero, etc.) and the app calculates the exact dose for your tank volume. Each fertilizer creates a scheduled task in your Maintenance tab. For auto-dosers, enable <strong>Automated dosing</strong> to record your reservoir mix (concentrate + RO water), daily dose rate, and timer — the app tracks remaining volume, warns at 10%, and creates a refill task whose due date is driven by what is actually left in the reservoir.',
-      '<strong>Livestock:</strong> add each species individually. The app checks bioload, tank size, and compatibility with every other species in the tank.',
+      '<strong>Fertilizers:</strong> pick a preset (Seachem Flourish, Easy Green, APT Zero, etc.) and the app calculates the exact dose for your tank volume. Each fertilizer creates a scheduled task in your Maintenance tab. For auto-dosers, enable <strong>Automated dosing</strong> to record your reservoir mix (concentrate + RO water), daily dose rate, and timer — the app tracks remaining volume, warns at 10%, and creates a refill task whose due date is driven by what is actually left in the reservoir. Use the <strong>Reservoir Calculator</strong> (Calculator button in the fertilizer section) to find the right concentrate-to-water ratio for any target volume.',
+      '<strong>Livestock:</strong> add each species individually. The app checks bioload, tank size, and compatibility with every other species in the tank. Tap <strong>Log Feeding</strong> next to any fish to record a feeding event &mdash; the app tracks frequency so you can spot missed days. If a species is not in the built-in database, use <strong>Add custom species</strong> in the Recommendations tab to define its parameters manually.',
     ])
   );
 
@@ -8901,7 +8934,16 @@ function r_howto() {
     ])
   );
 
-  h += app_step(7, '#e8a838', '&#x1F9F0;', 'Toolkit Tab',
+  h += app_step(7, '#8b5cf6', '&#x1F9EC;', 'Diagnose, Advise &amp; Help',
+    '<p style="font-size:13px;margin:0 0 6px">Three guided wizards are available from the <strong>+</strong> floating button at the bottom of the screen. Tap it to expand the menu.</p>' +
+    bullets([
+      '<strong>&#x1F9EC; Diagnose:</strong> answer questions about symptoms and the wizard identifies the most likely disease, explains the cause, and gives a step-by-step treatment plan tailored to your tank type.',
+      '<strong>&#x1F4AC; What can I add?:</strong> tells you which fish, shrimp, and invertebrates are compatible with your current stocking &mdash; checks temperature, pH, GH, bioload, and behaviour.',
+      '<strong>&#x26A0; Help / SOS:</strong> for urgent situations such as gasping fish, an ammonia spike, or an ich outbreak. The wizard walks you through immediate actions and suggests what to log.',
+    ])
+  );
+
+  h += app_step(8, '#e8a838', '&#x1F9F0;', 'Toolkit Tab',
     '<p style="font-size:13px;margin:0 0 6px">A physical equipment reference so you know exactly what to buy and have on hand.</p>' +
     bullets([
       'Lists which test kits to use for each parameter (with tips on reading them accurately)',
@@ -8911,13 +8953,15 @@ function r_howto() {
     ])
   );
 
-  h += app_step(8, '#3ab87a', '&#x1F4BE;', 'Backup Your Data',
+  h += app_step(9, '#3ab87a', '&#x1F4BE;', 'Backup &amp; Notifications',
     '<p style="font-size:13px;margin:0 0 6px">Your data is automatically synced to the cloud when you are signed in, so it is safe across devices and browser restarts.</p>' +
     bullets([
       'Click <strong>Export</strong> in the nav bar at any time to download a local JSON backup file',
       'To restore from a backup file: click <strong>Import</strong> and select your backup',
+      'Export individual logs as CSV: open the Water Log, Maintenance, or Stock section and tap <strong>Export CSV</strong> to download a spreadsheet you can open in Excel or Google Sheets.',
       'Back up before major browser updates or clearing browser storage as an extra precaution',
-      'The export file is human-readable — you can open it in any text editor',
+      'The export file is human-readable &mdash; you can open it in any text editor',
+      '<strong>Push notifications:</strong> the app can send browser alerts for overdue tasks, low reservoir levels, and quarantine completion reminders. Enable them from <strong>Settings</strong> &mdash; you will be asked for notification permission the first time.',
     ]) +
     tip_box('Sign in to keep your data synced automatically. If you use the app without signing in, your data is stored only in this browser.')
   );
