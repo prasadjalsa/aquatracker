@@ -2563,7 +2563,7 @@ tr:hover td{background:#f9fbfc}
         <span>&#x1F464;</span><span id="nav_uname">Account</span><span>&#x25BE;</span>
       </button>
       <div class="prof-menu" id="prof_menu">
-        <button onclick="do_settings();toggle_prof_menu()">&#x2699;&#xFE0F; Units</button>
+        <button onclick="do_settings();toggle_prof_menu()">&#x2699;&#xFE0F; Settings</button>
         <hr>
         <button onclick="do_logout()">&#x1F510; Log out</button>
       </div>
@@ -4446,7 +4446,7 @@ function draw_chart(tid, param) {
 // ===== EXPORT / IMPORT =====
 async function do_settings() {
   var p = get_pref();
-  om('<div class="mtitle">Units &amp; Preferences</div>' +
+  om('<div class="mtitle">Settings &amp; Preferences</div>' +
     fg('Temperature', '<select id="pref_temp">' +
       '<option value="F"' + (p.temp === 'F' ? ' selected' : '') + '>Fahrenheit (\xB0F)</option>' +
       '<option value="C"' + (p.temp === 'C' ? ' selected' : '') + '>Celsius (\xB0C)</option>' +
