@@ -1649,14 +1649,18 @@ function calc_bioload_s(tid, ud) {
 }
 function calc_space_score_s(tid, ud) {
   var sp_all=get_sp_s(ud), total=0;
-  (ud.stock||[]).filter(function(x){return x.tank_id===tid&&!x.preview;}).forEach(function(s){
-    var sp=sp_all[s.species_id]; if(!sp||sp.inv) return;
+  var qty_by_sp_s={};
+  (ud.stock||[]).filter(function(x){return x.tank_id===tid&&!x.preview;})
+    .forEach(function(s){qty_by_sp_s[s.species_id]=(qty_by_sp_s[s.species_id]||0)+s.qty;});
+  Object.keys(qty_by_sp_s).forEach(function(sp_id){
+    var sp=sp_all[sp_id]; if(!sp||sp.inv) return;
+    var qty=qty_by_sp_s[sp_id];
     var sz=sp.size_in||2;
     var act_mult=sp.activity==='high'?1.4:sp.activity==='low'?0.7:1.0;
     var ter_mult=sp.territorial?1.3:1.0;
-    var school_mult=(sp.min_fish&&s.qty>=sp.min_fish)?0.8:1.0;
+    var school_mult=(sp.min_fish&&qty>=sp.min_fish)?0.8:1.0;
     var gal=sz<=1.0?0.5:sz<=1.5?0.75:sz<=3?sz*1.0:sz<=6?sz*1.5:sz*2.5;
-    total+=Math.max(gal*act_mult*ter_mult*school_mult*s.qty, sp.min_gal||0);
+    total+=Math.max(gal*act_mult*ter_mult*school_mult*qty, sp.min_gal||0);
   });
   return Math.round(total*10)/10;
 }
@@ -4202,15 +4206,19 @@ function calc_bioload(tid) {
 }
 function calc_space_score(tid) {
   var d = ld(), sp_all = get_sp(d, tid), total = 0;
-  d.stock.filter(function(x){ return x.tank_id === tid && !x.preview; }).forEach(function(s) {
-    var sp = sp_all[s.species_id];
+  var qty_by_sp = {};
+  d.stock.filter(function(x){ return x.tank_id === tid && !x.preview; })
+    .forEach(function(s){ qty_by_sp[s.species_id] = (qty_by_sp[s.species_id] || 0) + s.qty; });
+  Object.keys(qty_by_sp).forEach(function(sp_id) {
+    var sp = sp_all[sp_id];
     if (!sp || sp.inv) return;
+    var qty = qty_by_sp[sp_id];
     var sz = sp.size_in || 2;
     var act_mult = sp.activity === 'high' ? 1.4 : sp.activity === 'low' ? 0.7 : 1.0;
     var ter_mult = sp.territorial ? 1.3 : 1.0;
-    var school_mult = (sp.min_fish && s.qty >= sp.min_fish) ? 0.8 : 1.0;
+    var school_mult = (sp.min_fish && qty >= sp.min_fish) ? 0.8 : 1.0;
     var gal = sz <= 1.0 ? 0.5 : sz <= 1.5 ? 0.75 : sz <= 3 ? sz * 1.0 : sz <= 6 ? sz * 1.5 : sz * 2.5;
-    total += Math.max(gal * act_mult * ter_mult * school_mult * s.qty, sp.min_gal || 0);
+    total += Math.max(gal * act_mult * ter_mult * school_mult * qty, sp.min_gal || 0);
   });
   return Math.round(total * 10) / 10;
 }
@@ -5810,6 +5818,8 @@ function r_life() {
       h += '<div style="background:#fde0e0;border-radius:6px;padding:8px 10px;font-size:12px;color:#a01818;font-weight:600;margin-bottom:10px">&#x26A0; Tank may be too small: ' + small_tank_warns.join('; ') + '</div>';
     }
     h += '<div class="tw"><table><tr><th>Species</th><th>Qty</th><th>Gender</th><th>Adult Size</th><th>Bioload</th><th>Added</th><th>Notes</th><th></th></tr>';
+    var qty_by_sp_life = {};
+    sk.forEach(function(s){ qty_by_sp_life[s.species_id] = (qty_by_sp_life[s.species_id] || 0) + s.qty; });
     sk.forEach(function(s) {
       var sp = sp_all_life[s.species_id];
       var bl = sp ? sp.bioload : 0;
@@ -5818,7 +5828,7 @@ function r_life() {
       var bl_contrib = sp && sp.inv ? Math.round(bl * s.qty * 0.3 * 10) / 10 : bl * s.qty;
       var bl_inv_tag = sp && sp.inv ? ' <span style="font-size:10px;color:var(--muted)">(Inv.)</span>' : '';
       var too_small = sp && sp.min_gal && tank_life && tank_life.gallons < sp.min_gal;
-      var too_few = sp && sp.min_fish && sp.min_fish > 1 && s.qty < sp.min_fish;
+      var too_few = sp && sp.min_fish && sp.min_fish > 1 && (qty_by_sp_life[s.species_id] || s.qty) < sp.min_fish;
       var gender_txt = (s.male || s.female) ? ((s.male||0) + 'M / ' + (s.female||0) + 'F') : (sp && sp.breeds ? '<span style="color:var(--muted);font-size:11px">—</span>' : '');
       var sp_name = sp ? sp.name : 'Unknown';
       var custom_tag = (s.display_name && s.display_name !== sp_name) ? '<div style="font-size:11px;color:var(--muted);font-style:italic">' + esc(s.display_name) + '</div>' : '';
